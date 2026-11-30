@@ -38,3 +38,23 @@ Nya grenar läggs till utan kodändring. Detaljer verifieras mot SvSF:s regler.
 Träffdetektering körs i webbläsaren (OpenCV.js / ONNX Runtime Web) så att
 appen fungerar offline på banan. Skytten bekräftar eller rättar alltid
 föreslagna träffar innan serien sparas.
+
+## 5. Förberett för betalning, men gratis i början (2026-11-30)
+
+Appen byggs med nivåer från start (`free` / `premium`), även om allt är gratis
+i början. Funktioner kontrolleras mot användarens nivå på ett ställe i koden,
+så att betalning blir en inställning att slå på, inte en ombyggnad.
+
+Preliminär uppdelning (justeras senare):
+- **Gratis:** registrera sessioner och träffar, historik
+- **Premium (ca 49 kr/mån):** analys och felmönster, AI-coach
+
+Betalning läggs till med Laravel Cashier när det blir aktuellt. Val mellan:
+- **Stripe** – lägre avgift, Henrik säljer själv och hanterar moms. Swish
+  bara för engångsbetalningar (t.ex. årsabonnemang); månadsbetalning via kort.
+- **Paddle** – säljer åt Henrik och sköter moms och kvitton, högre avgift.
+
+Betalning sker direkt på webben, inte via App Store / Google Play.
+
+Före lansering av betalning: firma med F-skatt, moms, användarvillkor och
+ångerrätt – stäm av med Skatteverket eller redovisningskonsult.
