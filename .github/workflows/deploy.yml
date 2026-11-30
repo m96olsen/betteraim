@@ -1,0 +1,113 @@
+# Publicerar BetterAim till Simply vid varje push till main.
+#
+# Placering på webbhotellet:
+#   ~/betteraim/      Laravels kod, .env och storage (utanför webben)
+#   ~/betteraim.se/   webbroten för betteraim.se (Laravels public/)
+#
+# GitHub-hemligheter som krävs (Settings → Secrets and variables → Actions):
+#   SSH_HOST         t.ex. ssh.simply.com
+#   SSH_USER         SSH-användaren för pangpriser-webbhotellet
+#   SSH_PRIVATE_KEY  privata delen av deploy-nyckeln
+#   DB_PASSWORD      lösenordet till PostgreSQL-databasen (används bara första gången)
+name: Publicera till Simply
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, mbstring, intl
+          tools: composer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Installera beroenden och bygg
+        run: |
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Paketera
+        run: |
+          # Webbroten ligger i ~/betteraim.se, koden i ~/betteraim
+          sed -i "s#__DIR__.'/../#__DIR__.'/../betteraim/#g" public/index.php
+          sed -i 's#^\$app->handleRequest#$app->usePublicPath(__DIR__);\n$app->handleRequest#' public/index.php
+          echo "--- public/index.php ---"; cat public/index.php
+          tar czf public.tgz -C public .
+          tar czf app.tgz \
+            --exclude=./public --exclude=./storage --exclude=./node_modules \
+            --exclude=./.git --exclude=./.github --exclude=./tests \
+            --exclude=./docs --exclude=./web --exclude=./public.tgz --exclude=./app.tgz \
+            --exclude=./.env .
+
+      - name: Förbered SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Ladda upp och packa upp
+        env:
+          T: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
+          $S 'mkdir -p ~/betteraim ~/betteraim.se'
+          $S 'tar xzf - -C ~/betteraim' < app.tgz
+          $S 'rm -f ~/betteraim.se/index.html; tar xzf - -C ~/betteraim.se' < public.tgz
+          $S 'mkdir -p ~/betteraim/storage/app/public ~/betteraim/storage/framework/cache/data \
+                       ~/betteraim/storage/framework/sessions ~/betteraim/storage/framework/views \
+                       ~/betteraim/storage/logs ~/betteraim/bootstrap/cache'
+
+      - name: Skapa .env på servern (bara första gången)
+        env:
+          T: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
+          if $S 'test -f ~/betteraim/.env'; then
+            echo ".env finns redan på servern – rörs inte."
+            exit 0
+          fi
+          cp .env.example .env.prod
+          sed -i 's/^APP_ENV=.*/APP_ENV=production/'  .env.prod
+          sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/'    .env.prod
+          sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=warning/'  .env.prod
+          sed -i '/^DB_PASSWORD=/d' .env.prod
+          printf 'DB_PASSWORD="%s"\n' "$DB_PASSWORD" >> .env.prod
+          $S 'umask 077; cat > ~/betteraim/.env' < .env.prod
+          rm .env.prod
+          $S 'cd ~/betteraim && php artisan key:generate --force'
+          echo ".env skapad och APP_KEY genererad på servern."
+
+      - name: Migrera databas och cacha
+        env:
+          T: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
+          $S 'cd ~/betteraim && php -v | head -1 && php artisan migrate --force && php artisan optimize'
+
+      - name: Städa
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

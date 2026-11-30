@@ -34,13 +34,13 @@ mappen `~/betteraim.se/`. Publiceringen från GitHub skriver bara till
 ## Struktur i repot
 
 ```
-app/ …                Laravel (kommer)
+app/, routes/, …      Laravel 13
 docs/                 beslut, regler och utkast
-.github/workflows/    automatisk publicering till Simply via SSH (kommer)
+.github/workflows/    deploy.yml – publicerar till Simply via SSH vid push till main
 ```
 
 ## Hemligheter
 
 Inga nycklar eller lösenord i repot – repot är publikt.
-- På servern: `~/betteraim/.env` (skapas för hand en gång, publiceras aldrig)
+- På servern: `~/betteraim/.env` (skapas automatiskt vid första publiceringen, rörs sedan aldrig)
 - För publiceringen: GitHub → Settings → Secrets and variables → Actions
