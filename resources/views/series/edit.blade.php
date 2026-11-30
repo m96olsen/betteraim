@@ -11,15 +11,21 @@
     <span class="text-sm text-neutral-500">{{ $step['ord'] }}/{{ $total }}</span>
 </div>
 
-{{-- Foto av tavlan: visas bara lokalt som stöd. Automatisk tolkning kommer. --}}
-<details class="mt-4 rounded-2xl border border-neutral-800 bg-neutral-900">
-    <summary class="cursor-pointer px-4 py-3 text-sm text-neutral-300">📷 Fota tavlan (visas som stöd)</summary>
-    <div class="px-4 pb-4">
-        <input id="photo" type="file" accept="image/*" capture="environment" class="block w-full text-sm text-neutral-400 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-800 file:px-3 file:py-2 file:text-neutral-200">
-        <img id="photoPreview" class="mt-3 hidden w-full rounded-xl" alt="Foto av tavlan">
-        <p class="mt-2 text-xs text-neutral-500">Bilden sparas inte. Automatisk träffavläsning från fotot kommer i nästa version.</p>
+{{-- Foto av tavlan: knappen öppnar kameran direkt (capture="environment").
+     Bilden visas bara lokalt som stöd tills automatisk avläsning finns. --}}
+<div class="mt-4">
+    <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="photoLib" type="file" accept="image/*" class="hidden">
+    <button type="button" id="photoBtn" class="flex w-full items-center justify-center gap-2 rounded-2xl border border-neutral-700 bg-neutral-900 px-4 py-3 font-semibold hover:border-neutral-600">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span id="photoBtnText">Fota tavlan</span>
+    </button>
+    <div class="mt-1 text-center">
+        <button type="button" id="photoLibBtn" class="text-xs text-neutral-500 underline">eller välj en bild du redan tagit</button>
     </div>
-</details>
+    <img id="photoPreview" class="mt-3 hidden w-full rounded-xl" alt="Foto av tavlan">
+    <p id="photoNote" class="mt-2 hidden text-xs text-neutral-500">Bilden sparas inte än. Automatisk träffavläsning från fotot kommer i nästa version – markera träffarna på tavlan nedan.</p>
+</div>
 
 @if($image)
     <div class="mt-4 flex items-center justify-between">
@@ -170,11 +176,15 @@
     document.querySelectorAll('.viewbtn').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; draw(); }));
     document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null }); draw(); } });
     document.getElementById('undo').addEventListener('click', () => { shots.pop(); draw(); });
-    document.getElementById('photo').addEventListener('change', (e) => {
+    document.getElementById('photoBtn').addEventListener('click', () => document.getElementById('photo').click());
+    document.getElementById('photoLibBtn').addEventListener('click', () => document.getElementById('photoLib').click());
+    ['photo', 'photoLib'].forEach(id => document.getElementById(id).addEventListener('change', (e) => {
         const f = e.target.files[0]; if (!f) return;
         const img = document.getElementById('photoPreview');
         img.src = URL.createObjectURL(f); img.classList.remove('hidden');
-    });
+        document.getElementById('photoNote').classList.remove('hidden');
+        document.getElementById('photoBtnText').textContent = 'Fota igen';
+    }));
     draw();
 })();
 </script>
