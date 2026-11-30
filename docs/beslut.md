@@ -1,11 +1,19 @@
 # Beslut
 
-## 1. Hosting: Simply + Supabase (2026-11-30)
+## 1. Hosting: allt på Simply med Laravel + PostgreSQL (2026-11-30)
 
-Webbappen är statiska filer på Simply. Inloggning, databas, bildlagring och
-serverfunktioner ligger i Supabase, region North EU (Stockholm, eu-north-1).
-Telefonen pratar direkt med Supabase. Skäl: färdig användarhantering, inga
-gränser för bildstorlek och ingen egen server att underhålla.
+Ersätter tidigare beslut om Supabase. Allt ligger på Simplys Pro-webbhotell:
+Laravel (PHP) för webbapp, API och inloggning; PostgreSQL 17 för data;
+webbhotellets disk för tillfälliga bilder. Skäl: en plats och en fast
+kostnad, data i Danmark, ingen tjänst som pausas. Bildstorleken var skälet
+till Supabase, och det försvann med beslut 2. Inloggningen bygger på
+Laravels färdiga och vältestade funktioner, inte egenskriven kod.
+
+Placering: Laravels kod i `~/betteraim/` (utanför webben), publika filer i
+`~/betteraim.se/` (domänaliasets webbrot).
+
+Avstått: färdig Google/Apple-inloggning och realtidsuppdatering (kan läggas
+till i Laravel senare; tävlingsresultat uppdateras med polling).
 
 ## 2. Skottkoordinater är sanningen, bilder är tillfälliga (2026-11-30)
 
@@ -22,7 +30,7 @@ Bilder:
 
 ## 3. Grenar är data, inte kod (2026-11-30)
 
-Grenar, serier, tider och tavlor ligger i databasen (`supabase/seed/`).
+Grenar, serier, tider och tavlor ligger i databasen (utkast: `docs/utkast/grenkatalog.sql`).
 Nya grenar läggs till utan kodändring. Detaljer verifieras mot SvSF:s regler.
 
 ## 4. Bildtolkning körs i telefonen (2026-11-30)

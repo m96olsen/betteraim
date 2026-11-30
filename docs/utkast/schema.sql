@@ -1,3 +1,6 @@
+-- UTKAST från Supabase-versionen. Skrivs om till Laravel-migrationer (PostgreSQL på Simply).
+-- auth.users och RLS-policyer ersätts av Laravels users-tabell och behörighet i koden.
+
 -- BetterAim: grundschema
 -- Skottkoordinater är sanningen (se docs/beslut.md #2).
 

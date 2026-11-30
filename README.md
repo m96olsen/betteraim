@@ -1,38 +1,46 @@
 # BetterAim
 
 Scoring-, tränings- och resultatapp för Sport- och Nationellt pistolskytte.
-Mobilanpassad webbapp (PWA) som körs i telefonens webbläsare.
+Mobilanpassad webbapp (PWA) som körs i telefonens webbläsare. Domän: betteraim.se
 
 ## Arkitektur
 
-| Del | Var | Ansvar |
+Allt ligger på Simply (Pro-webbhotell, data i Danmark).
+
+| Del | Teknik | Ansvar |
 |---|---|---|
-| Webbapp (PWA) | Simply (statiska filer) | UI, kamera, offline, träffdetektering i telefonen |
-| Inloggning | Supabase Auth | Registrering, e-postverifiering, lösenordsåterställning |
-| Databas | Supabase Postgres (eu-north-1, Stockholm) | Sessioner, serier, skott, grenkatalog |
-| Bilder | Supabase Storage | Tillfälliga tavlbilder (raderas automatiskt) |
-| AI-coach | Supabase Edge Function | Anropar Claude API; nyckeln stannar på servern |
+| Webbapp (PWA) | Laravel-vyer + JS | UI, kamera, offline, träffdetektering i telefonen |
+| Inloggning | Laravel (inbyggt) | Registrering, e-postverifiering, lösenordsåterställning |
+| API | Laravel | Sessioner, serier, skott, synk från telefonen |
+| Databas | PostgreSQL 17 på Simply | All data |
+| Bilder | Webbhotellets disk | Tillfälliga tavlbilder (raderas automatiskt) |
+| AI-coach | Laravel → Claude API | Nyckeln stannar på servern |
 
 Se [`docs/beslut.md`](docs/beslut.md) för de viktigaste besluten.
 
-## Struktur
+## Placering på webbhotellet
 
 ```
-web/                    PWA:n (byggs och publiceras till Simply)
-supabase/
-  migrations/           databasschema, versionerat
-  seed/                 grenkatalog och tavlor
-  functions/coach/      AI-coachen (kommer)
-docs/                   beslut och regler
-.github/workflows/      automatisk publicering (kommer)
+~/
+├── public_html/      pangpriser.nu – rörs inte av BetterAim
+├── betteraim.se/     webbroten för betteraim.se – bara Laravels public/-filer
+└── betteraim/        Laravels kod och .env – utanför webben, kan inte nås utifrån
 ```
 
-## Grenar
+`betteraim.se` är ett domänalias på pangpriser-webbhotellet som pekar på
+mappen `~/betteraim.se/`. Publiceringen från GitHub skriver bara till
+`~/betteraim/` och `~/betteraim.se/`.
 
-- `main` – skarp app, publiceras automatiskt till Simply
-- `dev` – testmiljö mot eget Supabase-projekt
+## Struktur i repot
+
+```
+app/ …                Laravel (kommer)
+docs/                 beslut, regler och utkast
+.github/workflows/    automatisk publicering till Simply via SSH (kommer)
+```
 
 ## Hemligheter
 
 Inga nycklar eller lösenord i repot – repot är publikt.
-Allt sådant ligger i GitHub → Settings → Secrets and variables → Actions.
+- På servern: `~/betteraim/.env` (skapas för hand en gång, publiceras aldrig)
+- För publiceringen: GitHub → Settings → Secrets and variables → Actions
