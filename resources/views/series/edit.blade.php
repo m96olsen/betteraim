@@ -1,0 +1,149 @@
+@extends('layouts.app', ['title' => 'Registrera serie'])
+
+@php($fmt = fn ($s) => rtrim(rtrim(number_format((float) $s, 1, ',', ''), '0'), ','))
+@section('content')
+<a href="{{ route('sessions.show', $session) }}" class="text-sm text-neutral-400 hover:text-neutral-200">← {{ $session->discipline->name }}</a>
+<div class="mt-2 flex items-baseline justify-between">
+    <h1 class="text-xl font-semibold">
+        {{ $step['is_practice'] ? 'Provserie' : 'Serie '.$step['series_in_stage'].' av '.$step['series_count'] }}
+        <span class="text-neutral-400">· {{ $step['stage_name'] }}</span>
+    </h1>
+    <span class="text-sm text-neutral-500">{{ $step['ord'] }}/{{ $total }}</span>
+</div>
+
+{{-- Foto av tavlan: visas bara lokalt som stöd. Automatisk tolkning kommer. --}}
+<details class="mt-4 rounded-2xl border border-neutral-800 bg-neutral-900">
+    <summary class="cursor-pointer px-4 py-3 text-sm text-neutral-300">📷 Fota tavlan (visas som stöd)</summary>
+    <div class="px-4 pb-4">
+        <input id="photo" type="file" accept="image/*" capture="environment" class="block w-full text-sm text-neutral-400 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-800 file:px-3 file:py-2 file:text-neutral-200">
+        <img id="photoPreview" class="mt-3 hidden w-full rounded-xl" alt="Foto av tavlan">
+        <p class="mt-2 text-xs text-neutral-500">Bilden sparas inte. Automatisk träffavläsning från fotot kommer i nästa version.</p>
+    </div>
+</details>
+
+<div class="mt-4 rounded-2xl border border-neutral-800 bg-neutral-950 p-2">
+    <svg id="target" class="block aspect-square w-full touch-manipulation select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div class="mt-2 flex items-center justify-between text-xs text-neutral-500">
+    <span>Tryck där träffen sitter. Tryck på en träff för att ta bort den.</span>
+    <button type="button" id="zoom" class="rounded-lg border border-neutral-700 px-2.5 py-1 text-neutral-300">Zooma ut</button>
+</div>
+
+<div class="mt-4 flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3">
+    <div id="list" class="flex flex-wrap gap-1.5 text-sm tabular-nums"></div>
+    <div class="text-right">
+        <div id="sum" class="text-2xl font-semibold tabular-nums">0</div>
+        <div id="count" class="text-xs text-neutral-500"></div>
+    </div>
+</div>
+<div class="mt-2 grid grid-cols-2 gap-2">
+    <button type="button" id="miss" class="rounded-xl border border-neutral-700 px-3 py-2 text-sm font-semibold">+ Bom (0)</button>
+    <button type="button" id="undo" class="rounded-xl border border-neutral-700 px-3 py-2 text-sm font-semibold">Ångra senaste</button>
+</div>
+
+<form method="POST" action="{{ route('series.update', [$session, $step['ord']]) }}" class="mt-4 space-y-3" id="form">
+    @csrf
+    <input type="hidden" name="shots" id="shotsInput">
+    <label class="block">
+        <span class="mb-1 block text-sm text-neutral-300">Anteckning (valfritt)</span>
+        <textarea name="notes" rows="2" placeholder="Hur kändes serien? t.ex. ryckte i sista skottet" class="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-base">{{ old('notes', $series?->notes) }}</textarea>
+    </label>
+    <div class="grid grid-cols-2 gap-2">
+        <button name="then" value="overview" class="rounded-xl border border-neutral-700 px-4 py-3 font-semibold">Spara</button>
+        <button name="then" value="next" class="rounded-xl bg-yellow-400 px-4 py-3 font-semibold text-neutral-950 hover:bg-yellow-300">Spara & nästa</button>
+    </div>
+</form>
+
+<script>
+(() => {
+    const target = @json(['rings' => $target->rings, 'inner' => $target->inner_ten_diameter_mm]);
+    const caliber = {{ $session->caliber_mm }};
+    const maxShots = {{ $step['shots'] }};
+    let shots = @json($shots);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('target');
+    const rings = [...target.rings].sort((a, b) => b.diameter_mm - a.diameter_mm); // ytterst först
+    const outerR = rings[0].diameter_mm / 2;
+    const zoomR = (rings[Math.min(2, rings.length - 1)].diameter_mm / 2) * 1.25; // tre ringar ut
+    let zoomed = true;
+
+    function score(x, y) {
+        if (x === null || y === null) return { score: 0, inner: false };
+        const edge = Math.hypot(x, y) - caliber / 2;
+        let s = 0;
+        for (const r of [...rings].reverse()) { if (edge <= r.diameter_mm / 2) { s = r.score; break; } }
+        return { score: s, inner: target.inner !== null && edge <= target.inner / 2 };
+    }
+
+    function el(name, attrs, parent) {
+        const e = document.createElementNS(NS, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        (parent || svg).appendChild(e);
+        return e;
+    }
+
+    function draw() {
+        const R = zoomed ? zoomR : outerR + 10;
+        svg.setAttribute('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
+        svg.innerHTML = '';
+        el('rect', { x: -R, y: -R, width: 2 * R, height: 2 * R, fill: '#e7e2d6' });
+        rings.forEach((r, i) => {
+            el('circle', { cx: 0, cy: 0, r: r.diameter_mm / 2, fill: '#1c1c1c', stroke: '#e9e2c9', 'stroke-width': R / 220 });
+            const next = rings[i + 1];
+            const mid = next ? (r.diameter_mm + next.diameter_mm) / 4 : r.diameter_mm / 4;
+            if (next) {
+                const t = el('text', { x: 0, y: -mid, fill: '#e9e2c9', 'font-size': R / 16, 'text-anchor': 'middle', 'dominant-baseline': 'central', opacity: .6 });
+                t.textContent = r.score;
+            }
+        });
+        if (target.inner) el('circle', { cx: 0, cy: 0, r: target.inner / 2, fill: 'none', stroke: '#e9e2c9', 'stroke-width': R / 300, 'stroke-dasharray': `${R / 60} ${R / 90}` });
+        shots.forEach((s, i) => {
+            if (s.x === null) return;
+            el('circle', { cx: s.x, cy: -s.y, r: caliber / 2, fill: '#facc15', stroke: '#000', 'stroke-width': caliber / 8 });
+            const t = el('text', { x: s.x + caliber * .9, y: -s.y - caliber * .9, fill: '#facc15', 'font-size': Math.max(caliber * 1.4, R / 18), 'font-weight': 700, stroke: '#000', 'stroke-width': R / 400, 'paint-order': 'stroke' });
+            t.textContent = i + 1;
+        });
+        document.getElementById('zoom').textContent = zoomed ? 'Zooma ut' : 'Zooma in';
+
+        const list = document.getElementById('list');
+        list.innerHTML = '';
+        let sum = 0;
+        shots.forEach((s, i) => {
+            const r = score(s.x, s.y); sum += r.score;
+            const chip = document.createElement('span');
+            chip.className = 'rounded-md bg-neutral-800 px-2 py-0.5';
+            chip.textContent = (s.x === null ? 'Bom' : r.score) + (r.inner ? '*' : '');
+            list.appendChild(chip);
+        });
+        if (!shots.length) list.innerHTML = '<span class="text-neutral-500">Inga träffar än</span>';
+        document.getElementById('sum').textContent = sum;
+        document.getElementById('count').textContent = `${shots.length} av ${maxShots} skott`;
+        document.getElementById('shotsInput').value = JSON.stringify(shots);
+    }
+
+    function toMm(evt) {
+        const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
+        const m = p.matrixTransform(svg.getScreenCTM().inverse());
+        return { x: Math.round(m.x * 10) / 10, y: Math.round(-m.y * 10) / 10 };
+    }
+
+    svg.addEventListener('click', (evt) => {
+        const { x, y } = toMm(evt);
+        const hit = shots.findIndex(s => s.x !== null && Math.hypot(s.x - x, s.y - y) < Math.max(caliber, 4));
+        if (hit >= 0) { shots.splice(hit, 1); draw(); return; }
+        if (shots.length >= maxShots) return;
+        shots.push({ x, y }); draw();
+    });
+    document.getElementById('zoom').addEventListener('click', () => { zoomed = !zoomed; draw(); });
+    document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null }); draw(); } });
+    document.getElementById('undo').addEventListener('click', () => { shots.pop(); draw(); });
+    document.getElementById('photo').addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const img = document.getElementById('photoPreview');
+        img.src = URL.createObjectURL(f); img.classList.remove('hidden');
+    });
+    draw();
+})();
+</script>
+@endsection

@@ -25,6 +25,11 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    public function shootingSessions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ShootingSession::class);
+    }
+
     public function isPremium(): bool
     {
         return $this->tier === 'premium';

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ShootingSession;
+use App\Support\Scoring;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class SeriesController extends Controller
+{
+    public function edit(Request $request, ShootingSession $session, int $ord): View
+    {
+        SessionController::authorizeOwner($request, $session);
+        $session->load('discipline.stages', 'discipline.target', 'series.shots');
+
+        $plan = collect($session->discipline->plan());
+        $step = $plan->firstWhere('ord', $ord);
+        abort_unless($step, 404);
+
+        $series = $session->series->firstWhere('ord', $ord);
+
+        return view('series.edit', [
+            'session' => $session,
+            'step' => $step,
+            'total' => $plan->count(),
+            'series' => $series,
+            'shots' => $series ? $series->shots->map(fn ($s) => ['x' => $s->x_mm, 'y' => $s->y_mm])->values() : collect(),
+            'target' => $session->discipline->target,
+        ]);
+    }
+
+    public function update(Request $request, ShootingSession $session, int $ord): RedirectResponse
+    {
+        SessionController::authorizeOwner($request, $session);
+        $session->load('discipline.stages', 'discipline.target');
+
+        $plan = collect($session->discipline->plan());
+        $step = $plan->firstWhere('ord', $ord);
+        abort_unless($step, 404);
+
+        $data = $request->validate([
+            'shots' => ['required', 'json'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $shots = collect(json_decode($data['shots'], true))->take($step['shots'])->values();
+        $target = $session->discipline->target;
+
+        DB::transaction(function () use ($session, $ord, $step, $data, $shots, $target) {
+            $series = $session->series()->updateOrCreate(
+                ['ord' => $ord],
+                [
+                    'stage_ord' => $step['stage_ord'],
+                    'time_limit_s' => $step['time_limit_s'],
+                    'notes' => $data['notes'] ?? null,
+                    'confirmed_at' => now(),
+                ]
+            );
+            $series->shots()->delete();
+            foreach ($shots as $i => $s) {
+                $x = isset($s['x']) && is_numeric($s['x']) ? round((float) $s['x'], 2) : null;
+                $y = isset($s['y']) && is_numeric($s['y']) ? round((float) $s['y'], 2) : null;
+                $r = Scoring::score($target, $session->caliber_mm, $x, $y);
+                $series->shots()->create([
+                    'ord' => $i + 1, 'x_mm' => $x, 'y_mm' => $y,
+                    'score' => $r['score'], 'inner_ten' => $r['inner_ten'], 'source' => 'manual',
+                ]);
+            }
+        });
+
+        $next = $plan->firstWhere('ord', $ord + 1);
+        if ($request->input('then') === 'next' && $next) {
+            return redirect()->route('series.edit', [$session, $next['ord']]);
+        }
+
+        return redirect()->route('sessions.show', $session);
+    }
+}

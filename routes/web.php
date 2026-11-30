@@ -3,7 +3,10 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
+use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SeriesController;
+use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,6 +27,15 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/hem', DashboardController::class)->name('dashboard');
+
+    Route::get('/session/ny', [SessionController::class, 'create'])->name('sessions.create');
+    Route::post('/session', [SessionController::class, 'store'])->name('sessions.store');
+    Route::get('/session/{session}', [SessionController::class, 'show'])->name('sessions.show');
+    Route::delete('/session/{session}', [SessionController::class, 'destroy'])->name('sessions.destroy');
+    Route::get('/session/{session}/serie/{ord}', [SeriesController::class, 'edit'])->whereNumber('ord')->name('series.edit');
+    Route::post('/session/{session}/serie/{ord}', [SeriesController::class, 'update'])->whereNumber('ord')->name('series.update');
+
+    Route::get('/analys', [AnalysisController::class, 'index'])->name('analysis.index');
     Route::post('/logga-ut', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/bekrafta-epost/{id}/{hash}', [VerificationController::class, 'verify'])

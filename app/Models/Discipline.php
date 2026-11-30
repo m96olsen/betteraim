@@ -30,6 +30,40 @@ class Discipline extends Model
         return $this->belongsTo(Target::class);
     }
 
+    /**
+     * Seriernas ordning i en session: ett element per serie, ord = 1, 2, 3 …
+     *
+     * @return array<int, array{ord:int, stage_ord:int, stage_name:string, series_in_stage:int, series_count:int, shots:int, time_limit_s:?float, is_practice:bool}>
+     */
+    public function plan(): array
+    {
+        $plan = [];
+        $ord = 1;
+        foreach ($this->stages as $stage) {
+            for ($i = 1; $i <= $stage->series_count; $i++) {
+                $plan[] = [
+                    'ord' => $ord++,
+                    'stage_ord' => $stage->ord,
+                    'stage_name' => $stage->name,
+                    'series_in_stage' => $i,
+                    'series_count' => $stage->series_count,
+                    'shots' => $stage->shots_per_series,
+                    'time_limit_s' => $stage->time_limit_s,
+                    'is_practice' => $stage->is_practice,
+                ];
+            }
+        }
+
+        return $plan;
+    }
+
+    public function maxScore(): int
+    {
+        $top = (int) collect($this->target->rings)->max('score');
+
+        return $this->totalShots() * $top;
+    }
+
     public function totalShots(): int
     {
         return $this->stages
