@@ -12,7 +12,7 @@
 </div>
 
 {{-- Foto av tavlan: knappen öppnar kameran direkt (capture="environment").
-     Bilden visas bara lokalt som stöd tills automatisk avläsning finns. --}}
+     Bilden läses av i telefonen (resources/js/detect.js); den uppriktade bilden sparas i 30 dagar. --}}
 <div class="mt-4">
     <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
     <input id="photoLib" type="file" accept="image/*" class="hidden">
@@ -23,19 +23,18 @@
     <div class="mt-1 text-center">
         <button type="button" id="photoLibBtn" class="text-xs text-neutral-500 underline">eller välj en bild du redan tagit</button>
     </div>
+    <div id="detectStatus" class="mt-3 hidden rounded-xl px-4 py-3 text-sm"></div>
     <img id="photoPreview" class="mt-3 hidden w-full rounded-xl" alt="Foto av tavlan">
-    <p id="photoNote" class="mt-2 hidden text-xs text-neutral-500">Bilden sparas inte än. Automatisk träffavläsning från fotot kommer i nästa version – markera träffarna på tavlan nedan.</p>
 </div>
 
-@if($image)
-    <div class="mt-4 flex items-center justify-between">
+<div id="viewToggle" class="mt-4 flex items-center justify-between {{ $image ? '' : 'hidden' }}">
         <div class="inline-flex rounded-xl border border-neutral-700 p-0.5 text-sm">
             <button type="button" data-view="photo" class="viewbtn rounded-lg px-3 py-1.5 font-semibold">Foto</button>
             <button type="button" data-view="drawn" class="viewbtn rounded-lg px-3 py-1.5 font-semibold">Ritad</button>
         </div>
-        <span class="text-xs text-neutral-500">Fotot sparas till {{ $image['expires'] }}</span>
-    </div>
-@elseif($imageExpired)
+        <span id="photoExpiry" class="text-xs text-neutral-500">{{ $image ? 'Fotot sparas till '.$image['expires'] : 'Fotot sparas i 30 dagar' }}</span>
+</div>
+@if(!$image && $imageExpired)
     <p class="mt-4 text-xs text-neutral-500">Fotot har raderats efter 30 dagar – träffarna finns kvar.</p>
 @endif
 
@@ -59,16 +58,19 @@
     <button type="button" id="undo" class="rounded-xl border border-neutral-700 px-3 py-2 text-sm font-semibold">Ångra senaste</button>
 </div>
 
-<form method="POST" action="{{ route('series.update', [$session, $step['ord']]) }}" class="mt-4 space-y-3" id="form">
+<form method="POST" action="{{ route('series.update', [$session, $step['ord']]) }}" class="mt-4 space-y-3" id="form" enctype="multipart/form-data">
     @csrf
     <input type="hidden" name="shots" id="shotsInput">
+    <input type="hidden" name="transform" id="transformInput">
+    <input type="hidden" name="then" id="thenInput" value="overview">
+    <input type="file" name="image" id="imageInput" class="hidden">
     <label class="block">
         <span class="mb-1 block text-sm text-neutral-300">Anteckning (valfritt)</span>
         <textarea name="notes" rows="2" placeholder="Hur kändes serien? t.ex. ryckte i sista skottet" class="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-base">{{ old('notes', $series?->notes) }}</textarea>
     </label>
     <div class="grid grid-cols-2 gap-2">
-        <button name="then" value="overview" class="rounded-xl border border-neutral-700 px-4 py-3 font-semibold">Spara</button>
-        <button name="then" value="next" class="rounded-xl bg-yellow-400 px-4 py-3 font-semibold text-neutral-950 hover:bg-yellow-300">Spara & nästa</button>
+        <button data-then="overview" class="savebtn rounded-xl border border-neutral-700 px-4 py-3 font-semibold">Spara</button>
+        <button data-then="next" class="savebtn rounded-xl bg-yellow-400 px-4 py-3 font-semibold text-neutral-950 hover:bg-yellow-300">Spara & nästa</button>
     </div>
 </form>
 
@@ -78,7 +80,8 @@
     const caliber = {{ $session->caliber_mm }};
     const maxShots = {{ $step['shots'] }};
     let shots = @json($shots);
-    const photo = @json($image);
+    let photo = @json($image);
+    let rectCanvas = null; // ny uppriktad bild som ska laddas upp
     let view = photo ? 'photo' : 'drawn';
 
     const NS = 'http://www.w3.org/2000/svg';
@@ -129,11 +132,11 @@
             if (s.x === null) return;
             if (onPhoto) {
                 // på fotot: ring runt hålet så att själva hålet syns
-                el('circle', { cx: s.x, cy: -s.y, r: caliber / 2 + R / 120, fill: 'none', stroke: '#facc15', 'stroke-width': R / 220 });
+                el('circle', { cx: s.x, cy: -s.y, r: caliber / 2 + R / 120, fill: 'none', stroke: s.check ? '#fb923c' : '#facc15', 'stroke-width': R / 220 });
             } else {
                 el('circle', { cx: s.x, cy: -s.y, r: caliber / 2, fill: '#facc15', stroke: '#000', 'stroke-width': caliber / 8 });
             }
-            const t = el('text', { x: s.x + caliber * .9, y: -s.y - caliber * .9, fill: '#facc15', 'font-size': Math.max(caliber * 1.4, R / 18), 'font-weight': 700, stroke: '#000', 'stroke-width': R / 400, 'paint-order': 'stroke' });
+            const t = el('text', { x: s.x + caliber * .9, y: -s.y - caliber * .9, fill: s.check ? '#fb923c' : '#facc15', 'font-size': Math.max(caliber * 1.4, R / 18), 'font-weight': 700, stroke: '#000', 'stroke-width': R / 400, 'paint-order': 'stroke' });
             t.textContent = i + 1;
         });
         document.getElementById('zoom').textContent = zoomed ? 'Zooma ut' : 'Zooma in';
@@ -149,8 +152,8 @@
         shots.forEach((s, i) => {
             const r = score(s.x, s.y); sum += r.score;
             const chip = document.createElement('span');
-            chip.className = 'rounded-md bg-neutral-800 px-2 py-0.5';
-            chip.textContent = (s.x === null ? 'Bom' : r.score) + (r.inner ? '*' : '');
+            chip.className = 'rounded-md px-2 py-0.5 ' + (s.check ? 'bg-orange-950 text-orange-300' : 'bg-neutral-800');
+            chip.textContent = (s.x === null ? 'Bom' : r.score) + (r.inner ? '*' : '') + (s.check ? '?' : '');
             list.appendChild(chip);
         });
         if (!shots.length) list.innerHTML = '<span class="text-neutral-500">Inga träffar än</span>';
@@ -170,21 +173,106 @@
         const hit = shots.findIndex(s => s.x !== null && Math.hypot(s.x - x, s.y - y) < Math.max(caliber, 4));
         if (hit >= 0) { shots.splice(hit, 1); draw(); return; }
         if (shots.length >= maxShots) return;
-        shots.push({ x, y }); draw();
+        shots.push({ x, y, src: 'manual' }); draw();
     });
     document.getElementById('zoom').addEventListener('click', () => { zoomed = !zoomed; draw(); });
     document.querySelectorAll('.viewbtn').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; draw(); }));
-    document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null }); draw(); } });
+    document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null, src: 'manual' }); draw(); } });
     document.getElementById('undo').addEventListener('click', () => { shots.pop(); draw(); });
     document.getElementById('photoBtn').addEventListener('click', () => document.getElementById('photo').click());
     document.getElementById('photoLibBtn').addEventListener('click', () => document.getElementById('photoLib').click());
-    ['photo', 'photoLib'].forEach(id => document.getElementById(id).addEventListener('change', (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        const img = document.getElementById('photoPreview');
-        img.src = URL.createObjectURL(f); img.classList.remove('hidden');
-        document.getElementById('photoNote').classList.remove('hidden');
+    const statusEl = document.getElementById('detectStatus');
+    function status(text, kind) {
+        statusEl.className = 'mt-3 rounded-xl px-4 py-3 text-sm ' + ({
+            busy: 'border border-neutral-700 bg-neutral-900 text-neutral-300',
+            ok: 'border border-green-800 bg-green-950 text-green-200',
+            warn: 'border border-orange-800 bg-orange-950 text-orange-200',
+        }[kind]);
+        statusEl.textContent = text;
+    }
+
+    async function loadImage(file) {
+        const img = new Image();
+        img.src = URL.createObjectURL(file);
+        await img.decode();                              // webbläsaren vänder bilden enligt EXIF
+        const scale = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return { canvas: c, url: img.src };
+    }
+
+    function rectify(src, t) {
+        const m = t.dst2src, det = m.a * m.d - m.b * m.c;
+        const c = document.createElement('canvas'); c.width = c.height = t.size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#282828'; ctx.fillRect(0, 0, t.size, t.size);
+        // källbild -> uppriktad bild (inversen av dst2src)
+        ctx.setTransform(m.d / det, -m.b / det, -m.c / det, m.a / det, (m.c * m.f - m.d * m.e) / det, (m.b * m.e - m.a * m.f) / det);
+        ctx.drawImage(src, 0, 0);
+        return c;
+    }
+
+    async function handlePhoto(file) {
         document.getElementById('photoBtnText').textContent = 'Fota igen';
+        const preview = document.getElementById('photoPreview');
+        status('Läser av tavlan …', 'busy');
+        const { canvas, url } = await loadImage(file);
+        await new Promise(r => setTimeout(r, 30));      // låt statusraden ritas
+        let res;
+        try {
+            const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+            res = window.BetterAim.detectTarget(data.data, canvas.width, canvas.height,
+                { rings: target.rings, inner: target.inner }, caliber);
+        } catch (e) { res = { ok: false, reason: 'error' }; console.error(e); }
+
+        if (!res.ok) {
+            preview.src = url; preview.classList.remove('hidden');
+            status('Hittade inte tavlans ringar. Markera träffarna själv på tavlan nedan, eller fota igen rakt framifrån med hela tavlan i bild.', 'warn');
+            return;
+        }
+        preview.classList.add('hidden');
+        rectCanvas = rectify(canvas, res.rectify);
+        const { dst2src, ...transform } = res.rectify;
+        photo = { url: rectCanvas.toDataURL('image/jpeg', 0.8), transform };
+        document.getElementById('viewToggle').classList.remove('hidden');
+        document.getElementById('photoExpiry').textContent = 'Fotot sparas i 30 dagar';
+        view = 'photo';
+
+        const found = [...res.holes].sort((p, q) => q.confidence - p.confidence);
+        const kept = found.slice(0, maxShots);
+        shots = kept.map(h => ({ x: h.x_mm, y: h.y_mm, src: 'auto', conf: h.confidence, check: h.check }));
+        const checks = kept.filter(h => h.check).length;
+        let msg = `Hittade ${kept.length} av ${maxShots} träffar.`;
+        if (found.length > maxShots) msg = `Hittade ${found.length} möjliga träffar – fler än serien har. De ${maxShots} tydligaste är markerade.`;
+        if (kept.length < maxShots) msg += ' Tryck på bilden där en träff saknas, eller lägg till bom.';
+        if (checks) msg += ` ${checks} ligger nära en ringlinje (orange) – kontrollera.`;
+        status(msg + ' Tryck på en markering för att ta bort den.', kept.length === maxShots && !checks ? 'ok' : 'warn');
+        draw();
+    }
+
+    ['photo', 'photoLib'].forEach(id => document.getElementById(id).addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (f) handlePhoto(f);
+        e.target.value = '';
     }));
+
+    // Spara: ladda upp den uppriktade bilden tillsammans med träffarna
+    const form = document.getElementById('form');
+    document.querySelectorAll('.savebtn').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('thenInput').value = b.dataset.then;
+    }));
+    form.addEventListener('submit', (e) => {
+        if (!rectCanvas || form.dataset.ready) return;
+        e.preventDefault();
+        rectCanvas.toBlob((blob) => {
+            const dt = new DataTransfer();
+            dt.items.add(new File([blob], 'tavla.jpg', { type: 'image/jpeg' }));
+            document.getElementById('imageInput').files = dt.files;
+            document.getElementById('transformInput').value = JSON.stringify(photo.transform);
+            form.dataset.ready = '1';
+            form.submit();
+        }, 'image/jpeg', 0.8);
+    });
     draw();
 })();
 </script>

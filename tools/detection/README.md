@@ -40,3 +40,10 @@ inom 1,5 mm flaggas för skytten.
 
 Obs: testbilderna är syntetiska och från samma foto (samma ljus, vinkel och tavla).
 De visar att metoden hänger ihop – inte hur den klarar riktiga, varierande bilder.
+
+## JavaScript-versionen (körs i telefonen)
+
+`resources/js/detect.js` är samma metod i ren JavaScript (ingen OpenCV). Testa mot
+facit med `test-js.mjs` (läser bilder som rå RGBA i `/tmp/raw`, se skriptet).
+Resultat 2026-11-30: 55/55 hål (referens + testbilder), 0 falska utöver gränsfallet
+i test07, ~1,5 s per bild (2576 px).

@@ -65,11 +65,13 @@ class SeriesController extends Controller
         $data = $request->validate([
             'shots' => ['required', 'json'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'image' => ['nullable', 'image', 'max:4096'],
+            'transform' => ['nullable', 'required_with:image', 'json'],
         ]);
         $shots = collect(json_decode($data['shots'], true))->take($step['shots'])->values();
         $target = $session->discipline->target;
 
-        DB::transaction(function () use ($session, $ord, $step, $data, $shots, $target) {
+        DB::transaction(function () use ($request, $session, $ord, $step, $data, $shots, $target) {
             $series = $session->series()->updateOrCreate(
                 ['ord' => $ord],
                 [
@@ -84,9 +86,32 @@ class SeriesController extends Controller
                 $x = isset($s['x']) && is_numeric($s['x']) ? round((float) $s['x'], 2) : null;
                 $y = isset($s['y']) && is_numeric($s['y']) ? round((float) $s['y'], 2) : null;
                 $r = Scoring::score($target, $session->caliber_mm, $x, $y);
+                $src = in_array($s['src'] ?? null, ['auto', 'manual', 'auto_corrected'], true) ? $s['src'] : 'manual';
                 $series->shots()->create([
                     'ord' => $i + 1, 'x_mm' => $x, 'y_mm' => $y,
-                    'score' => $r['score'], 'inner_ten' => $r['inner_ten'], 'source' => 'manual',
+                    'score' => $r['score'], 'inner_ten' => $r['inner_ten'], 'source' => $src,
+                    'confidence' => isset($s['conf']) && is_numeric($s['conf']) ? (float) $s['conf'] : null,
+                ]);
+            }
+
+            // Uppriktat foto av tavlan (docs/beslut.md #2): ersätter tidigare foto, sparas 30 dagar
+            if ($request->hasFile('image')) {
+                $t = json_decode($data['transform'], true);
+                $transform = [
+                    'size' => (int) ($t['size'] ?? 1000),
+                    'px_per_mm' => (float) ($t['px_per_mm'] ?? 0),
+                    'cx' => (float) ($t['cx'] ?? 500),
+                    'cy' => (float) ($t['cy'] ?? 500),
+                ];
+                foreach ($series->images()->get() as $old) {
+                    Storage::disk('local')->delete($old->storage_path);
+                    $old->delete();
+                }
+                $path = $request->file('image')->storeAs("series-images/{$session->id}", "{$ord}-".now()->format('YmdHis').'.jpg', 'local');
+                $series->images()->create([
+                    'storage_path' => $path,
+                    'transform' => $transform,
+                    'expires_at' => now()->addDays(\App\Models\SeriesImage::DAYS),
                 ]);
             }
         });

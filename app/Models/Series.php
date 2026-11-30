@@ -29,6 +29,11 @@ class Series extends Model
         return $this->belongsTo(ShootingSession::class, 'shooting_session_id');
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(SeriesImage::class);
+    }
+
     /** Gällande foto (inte utgånget), om det finns */
     public function image(): HasOne
     {
