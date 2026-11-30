@@ -1,6 +1,16 @@
 @extends('layouts.app', ['title' => 'Hem'])
 
 @section('content')
+@include('auth._status')
+@unless($user->hasVerifiedEmail())
+    <div class="mb-4 rounded-xl border border-yellow-800 bg-yellow-950/60 px-4 py-3 text-sm text-yellow-100">
+        Bekräfta din e-postadress via länken vi skickade till {{ $user->email }}.
+        <form method="POST" action="{{ route('verification.send') }}" class="mt-2">
+            @csrf
+            <button class="font-semibold text-yellow-300 underline">Skicka mejlet igen</button>
+        </form>
+    </div>
+@endunless
 <h1 class="text-2xl font-semibold">Hej {{ \Illuminate\Support\Str::before($user->name, ' ') }}!</h1>
 @if($user->club)
     <p class="text-sm text-neutral-400">{{ $user->club }}</p>

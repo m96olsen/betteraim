@@ -44,3 +44,10 @@ docs/                 beslut, regler och utkast
 Inga nycklar eller lösenord i repot – repot är publikt.
 - På servern: `~/betteraim/.env` (skapas automatiskt vid första publiceringen, rörs sedan aldrig)
 - För publiceringen: GitHub → Settings → Secrets and variables → Actions
+  (`SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `DB_PASSWORD`, `MAIL_PASSWORD`)
+
+## E-post
+
+Appens mejl (bekräftelse, glömt lösenord) skickas från `noreply@pangpriser.nu`
+via Simplys `websmtp.simply.com`. Mejlinställningarna skrivs till serverns `.env`
+vid varje publicering om `MAIL_PASSWORD` finns; annars loggas mejlen.

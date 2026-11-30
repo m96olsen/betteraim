@@ -9,6 +9,7 @@
 #   SSH_USER         SSH-användaren för pangpriser-webbhotellet
 #   SSH_PRIVATE_KEY  privata delen av deploy-nyckeln
 #   DB_PASSWORD      lösenordet till PostgreSQL-databasen (används bara första gången)
+#   MAIL_PASSWORD    (valfri) lösenordet till avsändaradressen nedan; utan den loggas mejl i stället
 name: Publicera till Simply
 
 on:
@@ -18,6 +19,10 @@ on:
       - 'docs/**'
       - '**.md'
   workflow_dispatch:
+
+env:
+  # Avsändare för appens mejl (Simplys SMTP för webbplatser)
+  MAIL_ADDRESS: noreply@pangpriser.nu
 
 concurrency:
   group: deploy
@@ -100,6 +105,30 @@ jobs:
           rm .env.prod
           $S 'cd ~/betteraim && php artisan key:generate --force'
           echo ".env skapad och APP_KEY genererad på servern."
+
+      - name: Uppdatera mejlinställningar
+        env:
+          T: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          if [ -z "$MAIL_PASSWORD" ]; then
+            echo "MAIL_PASSWORD saknas – mejl loggas på servern i stället för att skickas."
+            exit 0
+          fi
+          S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
+          {
+            echo "MAIL_MAILER=smtp"
+            echo "MAIL_SCHEME=smtp"
+            echo "MAIL_HOST=websmtp.simply.com"
+            echo "MAIL_PORT=587"
+            echo "MAIL_USERNAME=$MAIL_ADDRESS"
+            printf 'MAIL_PASSWORD="%s"\n' "$MAIL_PASSWORD"
+            echo "MAIL_FROM_ADDRESS=$MAIL_ADDRESS"
+            echo 'MAIL_FROM_NAME="BetterAim"'
+          } > "$RUNNER_TEMP/env.update"
+          $S 'umask 077; cat > ~/betteraim/.env.update' < "$RUNNER_TEMP/env.update"
+          rm "$RUNNER_TEMP/env.update"
+          $S 'cd ~/betteraim && php deploy/merge-env.php'
 
       - name: Migrera databas och cacha
         env:

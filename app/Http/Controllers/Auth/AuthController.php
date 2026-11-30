@@ -42,6 +42,13 @@ class AuthController extends Controller
             'password' => $data['password'],
         ]);
 
+        // Bekräftelsemejl. Ett mejlfel får inte stoppa registreringen.
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
