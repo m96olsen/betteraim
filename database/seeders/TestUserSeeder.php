@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\Scoring;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Testanvändare "Christoffer" (inloggning test / test) med en full mil-snabb-session.
@@ -16,6 +18,16 @@ use Illuminate\Support\Facades\DB;
  */
 class TestUserSeeder extends Seeder
 {
+    private const NOTE = 'Testsession genererad från testbilderna';
+
+    /** Uppriktade foton (database/seeders/testdata) per serie, i planens ordning */
+    private const IMAGES = [
+        'referens1.jpg',
+        'test01.jpg', 'test02.jpg', 'test03.jpg', 'test04.jpg',
+        'test05.jpg', 'test06.jpg', 'test07.jpg', 'test08.jpg',
+        'test09.jpg', 'test10.jpg', 'test01.jpg', 'test02.jpg',
+    ];
+
     /** x/y i mm per serie, i planens ordning */
     private const SERIES = [
             // Provserie: referens1.jpg (riktig bild)
@@ -58,6 +70,8 @@ class TestUserSeeder extends Seeder
         }
 
         if ($user->shootingSessions()->exists()) {
+            $this->attachImages($user);
+
             return;
         }
 
@@ -71,7 +85,7 @@ class TestUserSeeder extends Seeder
                 'caliber_mm' => 5.6,
                 'location' => 'GPSSK',
                 'started_at' => now()->subDay()->setTime(18, 30),
-                'notes' => 'Testsession genererad från testbilderna',
+                'notes' => self::NOTE,
             ]);
 
             foreach ($plan as $i => $step) {
@@ -90,5 +104,34 @@ class TestUserSeeder extends Seeder
                 }
             }
         });
+
+        $this->attachImages($user);
+    }
+
+    /** Lägger till foton på testsessionens serier som saknar foto. */
+    private function attachImages(User $user): void
+    {
+        $dir = database_path('seeders/testdata');
+        $transform = json_decode(File::get("$dir/transform.json"), true);
+
+        $sessions = $user->shootingSessions()->where('notes', self::NOTE)->with('series')->get();
+        foreach ($sessions as $session) {
+            foreach ($session->series as $series) {
+                if ($series->image()->exists()) {
+                    continue;
+                }
+                $file = self::IMAGES[$series->ord - 1] ?? null;
+                if (! $file || ! File::exists("$dir/$file")) {
+                    continue;
+                }
+                $path = "series-images/{$session->id}/{$series->ord}.jpg";
+                Storage::disk('local')->put($path, File::get("$dir/$file"));
+                $series->image()->create([
+                    'storage_path' => $path,
+                    'transform' => $transform,
+                    'expires_at' => $session->started_at->copy()->addDays(\App\Models\SeriesImage::DAYS),
+                ]);
+            }
+        }
     }
 }

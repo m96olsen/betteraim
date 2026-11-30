@@ -7,6 +7,8 @@ use App\Support\Scoring;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class SeriesController extends Controller
@@ -21,14 +23,33 @@ class SeriesController extends Controller
         abort_unless($step, 404);
 
         $series = $session->series->firstWhere('ord', $ord);
+        $image = $series?->image;
 
         return view('series.edit', [
+            'image' => $image ? [
+                'url' => route('series.image', [$session, $ord]),
+                'transform' => $image->transform,
+                'expires' => $image->expires_at->locale('sv')->isoFormat('D MMM'),
+            ] : null,
+            'imageExpired' => $series && ! $image && $series->confirmed_at && $series->created_at->lt(now()->subDays(\App\Models\SeriesImage::DAYS)),
             'session' => $session,
             'step' => $step,
             'total' => $plan->count(),
             'series' => $series,
             'shots' => $series ? $series->shots->map(fn ($s) => ['x' => $s->x_mm, 'y' => $s->y_mm])->values() : collect(),
             'target' => $session->discipline->target,
+        ]);
+    }
+
+    public function image(Request $request, ShootingSession $session, int $ord): StreamedResponse
+    {
+        SessionController::authorizeOwner($request, $session);
+        $series = $session->series()->where('ord', $ord)->firstOrFail();
+        $image = $series->image;
+        abort_unless($image && Storage::disk('local')->exists($image->storage_path), 404);
+
+        return Storage::disk('local')->response($image->storage_path, null, [
+            'Cache-Control' => 'private, max-age=86400',
         ]);
     }
 

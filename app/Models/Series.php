@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Series extends Model
 {
@@ -26,6 +27,12 @@ class Series extends Model
     public function session(): BelongsTo
     {
         return $this->belongsTo(ShootingSession::class, 'shooting_session_id');
+    }
+
+    /** Gällande foto (inte utgånget), om det finns */
+    public function image(): HasOne
+    {
+        return $this->hasOne(SeriesImage::class)->where('expires_at', '>', now())->latest();
     }
 
     public function shots(): HasMany

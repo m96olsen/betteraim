@@ -21,7 +21,19 @@
     </div>
 </details>
 
-<div class="mt-4 rounded-2xl border border-neutral-800 bg-neutral-950 p-2">
+@if($image)
+    <div class="mt-4 flex items-center justify-between">
+        <div class="inline-flex rounded-xl border border-neutral-700 p-0.5 text-sm">
+            <button type="button" data-view="photo" class="viewbtn rounded-lg px-3 py-1.5 font-semibold">Foto</button>
+            <button type="button" data-view="drawn" class="viewbtn rounded-lg px-3 py-1.5 font-semibold">Ritad</button>
+        </div>
+        <span class="text-xs text-neutral-500">Fotot sparas till {{ $image['expires'] }}</span>
+    </div>
+@elseif($imageExpired)
+    <p class="mt-4 text-xs text-neutral-500">Fotot har raderats efter 30 dagar – träffarna finns kvar.</p>
+@endif
+
+<div class="mt-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-2">
     <svg id="target" class="block aspect-square w-full touch-manipulation select-none" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 <div class="mt-2 flex items-center justify-between text-xs text-neutral-500">
@@ -60,6 +72,8 @@
     const caliber = {{ $session->caliber_mm }};
     const maxShots = {{ $step['shots'] }};
     let shots = @json($shots);
+    const photo = @json($image);
+    let view = photo ? 'photo' : 'drawn';
 
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.getElementById('target');
@@ -84,11 +98,18 @@
     }
 
     function draw() {
-        const R = zoomed ? zoomR : outerR + 10;
+        const onPhoto = view === 'photo' && photo;
+        const photoR = onPhoto ? photo.transform.size / 2 / photo.transform.px_per_mm : 0;
+        const R = onPhoto ? (zoomed ? Math.min(zoomR, photoR) : photoR) : (zoomed ? zoomR : outerR + 10);
         svg.setAttribute('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
         svg.innerHTML = '';
-        el('rect', { x: -R, y: -R, width: 2 * R, height: 2 * R, fill: '#e7e2d6' });
-        rings.forEach((r, i) => {
+        if (onPhoto) {
+            const t = photo.transform, s = t.px_per_mm;
+            el('image', { href: photo.url, x: -t.cx / s, y: -t.cy / s, width: t.size / s, height: t.size / s, preserveAspectRatio: 'none' });
+        } else {
+            el('rect', { x: -R, y: -R, width: 2 * R, height: 2 * R, fill: '#e7e2d6' });
+        }
+        if (!onPhoto) rings.forEach((r, i) => {
             el('circle', { cx: 0, cy: 0, r: r.diameter_mm / 2, fill: '#1c1c1c', stroke: '#e9e2c9', 'stroke-width': R / 220 });
             const next = rings[i + 1];
             const mid = next ? (r.diameter_mm + next.diameter_mm) / 4 : r.diameter_mm / 4;
@@ -97,14 +118,24 @@
                 t.textContent = r.score;
             }
         });
-        if (target.inner) el('circle', { cx: 0, cy: 0, r: target.inner / 2, fill: 'none', stroke: '#e9e2c9', 'stroke-width': R / 300, 'stroke-dasharray': `${R / 60} ${R / 90}` });
+        if (target.inner && !onPhoto) el('circle', { cx: 0, cy: 0, r: target.inner / 2, fill: 'none', stroke: '#e9e2c9', 'stroke-width': R / 300, 'stroke-dasharray': `${R / 60} ${R / 90}` });
         shots.forEach((s, i) => {
             if (s.x === null) return;
-            el('circle', { cx: s.x, cy: -s.y, r: caliber / 2, fill: '#facc15', stroke: '#000', 'stroke-width': caliber / 8 });
+            if (onPhoto) {
+                // på fotot: ring runt hålet så att själva hålet syns
+                el('circle', { cx: s.x, cy: -s.y, r: caliber / 2 + R / 120, fill: 'none', stroke: '#facc15', 'stroke-width': R / 220 });
+            } else {
+                el('circle', { cx: s.x, cy: -s.y, r: caliber / 2, fill: '#facc15', stroke: '#000', 'stroke-width': caliber / 8 });
+            }
             const t = el('text', { x: s.x + caliber * .9, y: -s.y - caliber * .9, fill: '#facc15', 'font-size': Math.max(caliber * 1.4, R / 18), 'font-weight': 700, stroke: '#000', 'stroke-width': R / 400, 'paint-order': 'stroke' });
             t.textContent = i + 1;
         });
         document.getElementById('zoom').textContent = zoomed ? 'Zooma ut' : 'Zooma in';
+        document.querySelectorAll('.viewbtn').forEach(b => {
+            const on = b.dataset.view === view;
+            b.classList.toggle('bg-yellow-400', on); b.classList.toggle('text-neutral-950', on);
+            b.classList.toggle('text-neutral-300', !on);
+        });
 
         const list = document.getElementById('list');
         list.innerHTML = '';
@@ -136,6 +167,7 @@
         shots.push({ x, y }); draw();
     });
     document.getElementById('zoom').addEventListener('click', () => { zoomed = !zoomed; draw(); });
+    document.querySelectorAll('.viewbtn').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; draw(); }));
     document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null }); draw(); } });
     document.getElementById('undo').addEventListener('click', () => { shots.pop(); draw(); });
     document.getElementById('photo').addEventListener('change', (e) => {

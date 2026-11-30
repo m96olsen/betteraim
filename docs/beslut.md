@@ -28,6 +28,14 @@ Bilder:
 - Undantag: skytten kan frivilligt dela bilder där träffar rättades, som
   träningsdata för bildtolkningen.
 
+**Tillägg (2026-11-30): fotot i serievyn.** Så länge fotot finns visar serievyn
+det uppriktade fotot med träffarna markerade ovanpå, med växel *Foto / Ritad*.
+Efter 30 dagar visas den ritade tavlan med en rad om att fotot raderats. Samlade
+analyser (träffbild, utveckling, moment) använder alltid koordinaterna och den
+ritade tavlan, eftersom foton med olika vinkel och ljus inte kan läggas på varandra.
+Bilden sparas med sin koppling mm → bildpunkt (`series_images.transform`).
+Utgångna foton raderas av `php artisan images:prune` (schemalagt dagligen).
+
 ## 3. Grenar är data, inte kod (2026-11-30)
 
 Grenar, serier, tider och tavlor ligger i databasen (utkast: `docs/utkast/grenkatalog.sql`).

@@ -34,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/session/{session}', [SessionController::class, 'destroy'])->name('sessions.destroy');
     Route::get('/session/{session}/serie/{ord}', [SeriesController::class, 'edit'])->whereNumber('ord')->name('series.edit');
     Route::post('/session/{session}/serie/{ord}', [SeriesController::class, 'update'])->whereNumber('ord')->name('series.update');
+    Route::get('/session/{session}/serie/{ord}/bild', [SeriesController::class, 'image'])->whereNumber('ord')->name('series.image');
 
     Route::get('/analys', [AnalysisController::class, 'index'])->name('analysis.index');
     Route::post('/logga-ut', [AuthController::class, 'logout'])->name('logout');
