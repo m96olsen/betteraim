@@ -1,0 +1,62 @@
+# Engångsflöde: skapar Laravel-grunden i repot.
+# Körs för hand: Actions → "Skapa Laravel-grund" → Run workflow.
+name: Skapa Laravel-grund
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stoppa om Laravel redan finns
+        run: |
+          if [ -f artisan ]; then
+            echo "Laravel finns redan i repot – inget att göra."
+            exit 1
+          fi
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, mbstring, intl
+          tools: composer
+
+      - name: Skapa Laravel-projekt
+        run: |
+          composer create-project laravel/laravel /tmp/app --prefer-dist --no-interaction
+          cd /tmp/app
+          rm -rf .git README.md vendor node_modules .env database/database.sqlite
+
+      - name: Kopiera in i repot och sätt inställningar
+        run: |
+          rsync -a /tmp/app/ ./
+          cat >> .gitignore <<'GI'
+
+          # BetterAim
+          .DS_Store
+          Thumbs.db
+          GI
+          sed -i 's/^APP_NAME=.*/APP_NAME=BetterAim/' .env.example
+          sed -i 's#^APP_URL=.*#APP_URL=https://betteraim.se#' .env.example
+          sed -i 's/^APP_LOCALE=.*/APP_LOCALE=sv/' .env.example
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=pgsql/' .env.example
+          sed -i 's/^#* *DB_HOST=.*/DB_HOST=pgsql1.simply.com/' .env.example
+          sed -i 's/^#* *DB_PORT=.*/DB_PORT=5432/' .env.example
+          sed -i 's/^#* *DB_DATABASE=.*/DB_DATABASE=pangpriser_nu_db_betteraim/' .env.example
+          sed -i 's/^#* *DB_USERNAME=.*/DB_USERNAME=pangpriser_nu/' .env.example
+          sed -i 's/^#* *DB_PASSWORD=.*/DB_PASSWORD=/' .env.example
+          echo "--- .env.example (DB) ---"; grep -E '^(APP_|DB_)' .env.example
+
+      - name: Spara i repot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Laravel-grund skapad av GitHub Actions"
+          git push
