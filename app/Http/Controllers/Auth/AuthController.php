@@ -62,12 +62,12 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        // Ingen e-postformatkontroll vid inloggning (testkontot loggar in med "test")
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ], [
             'email.required' => 'Fyll i din e-postadress.',
-            'email.email' => 'E-postadressen ser inte rätt ut.',
             'password.required' => 'Fyll i ditt lösenord.',
         ]);
 

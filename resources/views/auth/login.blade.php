@@ -5,7 +5,7 @@
 @include('auth._status')
 <form method="POST" action="{{ route('login') }}" class="space-y-4">
     @csrf
-    @include('auth._field', ['name' => 'email', 'label' => 'E-post', 'type' => 'email', 'autocomplete' => 'email', 'required' => true])
+    @include('auth._field', ['name' => 'email', 'label' => 'E-post', 'type' => 'text', 'autocomplete' => 'username', 'required' => true])
     @include('auth._field', ['name' => 'password', 'label' => 'Lösenord', 'type' => 'password', 'autocomplete' => 'current-password', 'required' => true])
     <label class="flex items-center gap-2 text-sm text-neutral-300">
         <input type="checkbox" name="remember" value="1" checked class="size-4 accent-yellow-400">
