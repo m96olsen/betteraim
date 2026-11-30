@@ -51,11 +51,11 @@ jobs:
           sed -i "s#__DIR__.'/../#__DIR__.'/../betteraim/#g" public/index.php
           sed -i 's#^\$app->handleRequest#$app->usePublicPath(__DIR__);\n$app->handleRequest#' public/index.php
           echo "--- public/index.php ---"; cat public/index.php
-          tar czf public.tgz -C public .
-          tar czf app.tgz \
+          tar czf "$RUNNER_TEMP/public.tgz" -C public .
+          tar czf "$RUNNER_TEMP/app.tgz" \
             --exclude=./public --exclude=./storage --exclude=./node_modules \
             --exclude=./.git --exclude=./.github --exclude=./tests \
-            --exclude=./docs --exclude=./web --exclude=./public.tgz --exclude=./app.tgz \
+            --exclude=./docs --exclude=./web \
             --exclude=./.env .
 
       - name: Förbered SSH
@@ -74,8 +74,8 @@ jobs:
         run: |
           S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
           $S 'mkdir -p ~/betteraim ~/betteraim.se'
-          $S 'tar xzf - -C ~/betteraim' < app.tgz
-          $S 'rm -f ~/betteraim.se/index.html; tar xzf - -C ~/betteraim.se' < public.tgz
+          $S 'tar xzf - -C ~/betteraim' < "$RUNNER_TEMP/app.tgz"
+          $S 'rm -f ~/betteraim.se/index.html; tar xzf - -C ~/betteraim.se' < "$RUNNER_TEMP/public.tgz"
           $S 'mkdir -p ~/betteraim/storage/app/public ~/betteraim/storage/framework/cache/data \
                        ~/betteraim/storage/framework/sessions ~/betteraim/storage/framework/views \
                        ~/betteraim/storage/logs ~/betteraim/bootstrap/cache'
