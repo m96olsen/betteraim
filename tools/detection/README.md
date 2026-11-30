@@ -47,3 +47,12 @@ De visar att metoden hänger ihop – inte hur den klarar riktiga, varierande bi
 facit med `test-js.mjs` (läser bilder som rå RGBA i `/tmp/raw`, se skriptet).
 Resultat 2026-11-30: 55/55 hål (referens + testbilder), 0 falska utöver gränsfallet
 i test07, ~1,5 s per bild (2576 px).
+
+## Testbilder 2 (större spridning)
+
+`synth2.py` skapar `testbilder2/test11–50.jpg` (inte i repot, 48 MB – kör skriptet,
+samma frö ger samma bilder) med serier på 44–49 poäng. Facit: `facit2.json`.
+Uppriktade urklipp ligger i `database/seeders/testdata/` och används av testkontots
+sessioner. JS-detektorn 2026-11-30: 194/200 hål, 2 poängfel (båda flaggade gränsfall).
+Bilderna avslöjade ett fel som är rättat: en störd anpassning av 10-ringen kunde få
+alla ringar tolkade ett steg fel (strängare koncentricitet + minst fel vid lika).

@@ -32,7 +32,7 @@ def find_rings(a):
     rings = []
     for e in cands:
         r = (e['a'] + e['b']) / 2
-        if math.hypot(e['cx'] - c0['cx'], e['cy'] - c0['cy']) > 0.25 * r + 40: continue
+        if math.hypot(e['cx'] - c0['cx'], e['cy'] - c0['cy']) > 0.1 * r + 10: continue
         if rings and r < 1.12 * (rings[-1]['a'] + rings[-1]['b']) / 2: continue  # dubblett
         rings.append(e)
     return rings
@@ -47,9 +47,10 @@ def build_rings(found, spec=DUEL_SPEC, ref_index=1):
     for ref in found:
         r_ref = (ref['a'] + ref['b']) / 2
         for ri, (_, d_ref) in enumerate(spec):
-            hits = sum(1 for e in found for _, d in spec
-                       if abs((e['a'] + e['b']) / 2 - r_ref * d / d_ref) / (r_ref * d / d_ref) < 0.06)
-            if best is None or hits > best[0]: best = (hits, ref, d_ref)
+            rels = [abs((e['a'] + e['b']) / 2 - r_ref * d / d_ref) / (r_ref * d / d_ref) for e in found for _, d in spec]
+            ok = [x for x in rels if x < 0.06]
+            key = (len(ok), -sum(ok))   # flest passande ringar, vid lika minst fel
+            if best is None or key > best[0]: best = (key, ref, d_ref)
     _, ref, d_ref = best
     r_ref = (ref['a'] + ref['b']) / 2
     slots = []

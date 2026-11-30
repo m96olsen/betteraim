@@ -69,7 +69,9 @@ class TestUserSeeder extends Seeder
             ])->save();
         }
 
-        if ($user->shootingSessions()->exists()) {
+        $this->extraSessions($user);
+
+        if ($user->shootingSessions()->where('notes', self::NOTE)->exists()) {
             $this->attachImages($user);
 
             return;
@@ -108,19 +110,72 @@ class TestUserSeeder extends Seeder
         $this->attachImages($user);
     }
 
+    /**
+     * 8 extra sessioner över ~60 dagar (database/seeders/testdata/sessions.json):
+     * stigande resultat, sämre på kortare tider. Skapas en gång var (känns igen på anteckningen).
+     */
+    private function extraSessions(User $user): void
+    {
+        $dir = database_path('seeders/testdata');
+        $data = json_decode(File::get("$dir/sessions.json"), true);
+        $discipline = Discipline::with('stages', 'target')->findOrFail('mil_snabb');
+        $plan = $discipline->plan();
+
+        foreach ($data['sessions'] as $k => $def) {
+            $note = sprintf('Testsession %d av %d', $k + 1, count($data['sessions']));
+            if (! $user->shootingSessions()->where('notes', $note)->exists()) {
+                DB::transaction(function () use ($user, $discipline, $plan, $def, $data, $note) {
+                    $session = $user->shootingSessions()->create([
+                        'discipline_id' => $discipline->id,
+                        'kind' => $def['kind'],
+                        'caliber_mm' => 5.6,
+                        'location' => $def['location'],
+                        'started_at' => now()->subDays($def['days_ago'])->setTime(18, 30),
+                        'notes' => $note,
+                    ]);
+                    foreach ($plan as $i => $step) {
+                        $series = $session->series()->create([
+                            'ord' => $step['ord'], 'stage_ord' => $step['stage_ord'],
+                            'time_limit_s' => $step['time_limit_s'], 'confirmed_at' => $session->started_at,
+                        ]);
+                        foreach ($data['shots'][$def['images'][$i]] ?? [] as $n => [$x, $y]) {
+                            $r = Scoring::score($discipline->target, 5.6, $x, $y);
+                            $series->shots()->create([
+                                'ord' => $n + 1, 'x_mm' => $x, 'y_mm' => $y,
+                                'score' => $r['score'], 'inner_ten' => $r['inner_ten'], 'source' => 'auto',
+                            ]);
+                        }
+                    }
+                });
+            }
+            $session = $user->shootingSessions()->where('notes', $note)->first();
+            $this->attachTo($session, $def['images']);
+        }
+    }
+
     /** Lägger till foton på testsessionens serier som saknar foto. */
     private function attachImages(User $user): void
     {
+        foreach ($user->shootingSessions()->where('notes', self::NOTE)->get() as $session) {
+            $this->attachTo($session, self::IMAGES);
+        }
+    }
+
+    /** Foton bara så länge de inte gått ut (30 dagar efter sessionen), som i verkligheten. */
+    private function attachTo(\App\Models\ShootingSession $session, array $images): void
+    {
         $dir = database_path('seeders/testdata');
         $transform = json_decode(File::get("$dir/transform.json"), true);
-
-        $sessions = $user->shootingSessions()->where('notes', self::NOTE)->with('series')->get();
-        foreach ($sessions as $session) {
-            foreach ($session->series as $series) {
+        $expires = $session->started_at->copy()->addDays(\App\Models\SeriesImage::DAYS);
+        if ($expires->isPast()) {
+            return;
+        }
+        foreach ([$session] as $session) {
+            foreach ($session->series()->get() as $series) {
                 if ($series->image()->exists()) {
                     continue;
                 }
-                $file = self::IMAGES[$series->ord - 1] ?? null;
+                $file = $images[$series->ord - 1] ?? null;
                 if (! $file || ! File::exists("$dir/$file")) {
                     continue;
                 }
@@ -129,7 +184,7 @@ class TestUserSeeder extends Seeder
                 $series->image()->create([
                     'storage_path' => $path,
                     'transform' => $transform,
-                    'expires_at' => $session->started_at->copy()->addDays(\App\Models\SeriesImage::DAYS),
+                    'expires_at' => $expires,
                 ]);
             }
         }

@@ -186,7 +186,8 @@ function findRings(g, B, W, H) {
     cands.sort((p, q) => R(p) - R(q));
     const c0 = cands[0], rings = [];
     for (const e of cands) {
-        if (Math.hypot(e.cx - c0.cx, e.cy - c0.cy) > 0.25 * R(e) + 0.02 * minDim) continue;
+        // koncentrisk: perspektivet flyttar ringarnas centrum några % – en störd anpassning mer
+        if (Math.hypot(e.cx - c0.cx, e.cy - c0.cy) > 0.1 * R(e) + 0.005 * minDim) continue;
         if (rings.length && R(e) < 1.12 * R(rings[rings.length - 1])) continue;
         rings.push(e);
     }
@@ -196,14 +197,15 @@ function findRings(g, B, W, H) {
 /** Matcha hittade ellipser mot tavlans mått; saknade ringar räknas fram från närmaste hittade. */
 function buildRings(found, specList) {
     if (!found.length) return null;
+    // välj tolkning med flest ringar som passar måtten; vid lika: minst sammanlagt fel
     let best = null;
     for (const ref of found) for (const [, dRef] of specList) {
-        let hits = 0;
+        let hits = 0, err = 0;
         for (const e of found) for (const [, d] of specList) {
-            const want = R(ref) * d / dRef;
-            if (Math.abs(R(e) - want) / want < 0.06) hits++;
+            const want = R(ref) * d / dRef, rel = Math.abs(R(e) - want) / want;
+            if (rel < 0.06) { hits++; err += rel; }
         }
-        if (!best || hits > best.hits) best = { hits, ref, dRef };
+        if (!best || hits > best.hits || (hits === best.hits && err < best.err)) best = { hits, err, ref, dRef };
     }
     const slots = specList.map(([, d]) => {
         const want = R(best.ref) * d / best.dRef;
