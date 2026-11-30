@@ -32,6 +32,8 @@ class Discipline extends Model
 
     public function totalShots(): int
     {
-        return $this->stages->sum(fn (DisciplineStage $s) => $s->series_count * $s->shots_per_series);
+        return $this->stages
+            ->reject(fn (DisciplineStage $s) => $s->is_practice)
+            ->sum(fn (DisciplineStage $s) => $s->series_count * $s->shots_per_series);
     }
 }

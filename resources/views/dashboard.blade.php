@@ -31,8 +31,12 @@
                     </div>
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach($discipline->stages as $stage)
-                            <span class="rounded-full bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300">
-                                {{ $stage->series_count }}×{{ $stage->shots_per_series }} · {{ $stage->name }}
+                            <span class="rounded-full px-2.5 py-1 text-xs {{ $stage->is_practice ? 'border border-neutral-700 text-neutral-400' : 'bg-neutral-800 text-neutral-300' }}">
+                                @if($stage->is_practice)
+                                    {{ $stage->name }} · {{ rtrim(rtrim(number_format($stage->time_limit_s, 1, ',', ''), '0'), ',') }} s
+                                @else
+                                    {{ $stage->series_count }}×{{ $stage->shots_per_series }} · {{ $stage->name }}
+                                @endif
                             </span>
                         @endforeach
                     </div>

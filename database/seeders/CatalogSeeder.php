@@ -18,7 +18,20 @@ class CatalogSeeder extends Seeder
             $rings[] = ['score' => $score, 'diameter_mm' => (11 - $score) * 50];
         }
 
+        // Duelltavla = ISSF 25 m snabbpistoltavla (bekräftat av Henrik). Ringar 5–10.
+        $rapid = [];
+        foreach ([10 => 100, 9 => 180, 8 => 260, 7 => 340, 6 => 420, 5 => 500] as $score => $d) {
+            $rapid[] = ['score' => $score, 'diameter_mm' => $d];
+        }
+
         DB::table('targets')->upsert([
+            [
+                'id' => 'issf_25m_rapid',
+                'name' => 'Duelltavla (ISSF 25 m snabbpistol)',
+                'rings' => json_encode($rapid),
+                'inner_ten_diameter_mm' => 50,
+                'notes' => 'Verifiera mått',
+            ],
             [
                 'id' => 'issf_25m_precision',
                 'name' => 'ISSF 25 m precisionstavla',
@@ -39,12 +52,28 @@ class CatalogSeeder extends Seeder
                 'active' => true,
                 'sort' => 10,
             ],
+            [
+                'id' => 'mil_snabb',
+                'name' => 'Militär snabbmatch',
+                'category' => 'nationell',
+                'target_id' => 'issf_25m_rapid',
+                'distance_m' => 25,
+                'description' => 'Helmatch: provserie + 3 omgångar à 4 serier om 5 skott på 10, 8 och 6 s',
+                'active' => true,
+                'sort' => 10,
+            ],
         ], ['id'], ['name', 'category', 'target_id', 'distance_m', 'description', 'active', 'sort']);
 
         DB::table('discipline_stages')->upsert([
-            ['discipline_id' => 'standardpistol', 'ord' => 1, 'name' => '150 s', 'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 150],
-            ['discipline_id' => 'standardpistol', 'ord' => 2, 'name' => '20 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 20],
-            ['discipline_id' => 'standardpistol', 'ord' => 3, 'name' => '10 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 10],
-        ], ['discipline_id', 'ord'], ['name', 'series_count', 'shots_per_series', 'time_limit_s']);
+            ['discipline_id' => 'standardpistol', 'ord' => 1, 'name' => '150 s', 'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 150, 'is_practice' => false],
+            ['discipline_id' => 'standardpistol', 'ord' => 2, 'name' => '20 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 20,  'is_practice' => false],
+            ['discipline_id' => 'standardpistol', 'ord' => 3, 'name' => '10 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 10,  'is_practice' => false],
+
+            // Mil-snabb helmatch (uppgifter från Henrik, 2026-11-30)
+            ['discipline_id' => 'mil_snabb', 'ord' => 0, 'name' => 'Provserie', 'series_count' => 1, 'shots_per_series' => 5, 'time_limit_s' => 10, 'is_practice' => true],
+            ['discipline_id' => 'mil_snabb', 'ord' => 1, 'name' => '10 s',      'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 10, 'is_practice' => false],
+            ['discipline_id' => 'mil_snabb', 'ord' => 2, 'name' => '8 s',       'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 8,  'is_practice' => false],
+            ['discipline_id' => 'mil_snabb', 'ord' => 3, 'name' => '6 s',       'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 6,  'is_practice' => false],
+        ], ['discipline_id', 'ord'], ['name', 'series_count', 'shots_per_series', 'time_limit_s', 'is_practice']);
     }
 }

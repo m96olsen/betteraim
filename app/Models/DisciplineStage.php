@@ -13,6 +13,7 @@ class DisciplineStage extends Model
     {
         return [
             'time_limit_s' => 'float',
+            'is_practice' => 'boolean',
         ];
     }
 
