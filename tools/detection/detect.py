@@ -88,15 +88,29 @@ def to_mm(ring10, r10_mm, x, y):
 
 if __name__ == '__main__':
     a = cv2.imread(sys.argv[1])
-    R10_MM, CAL_MM = 25.0, 5.6         # antagande: 10-ring Ø50 mm, .22
-    rings = find_rings(a)
-    values = [10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1][:len(rings)]  # inner-tia, tia, nio, ...
+    # Duelltavla (ISSF 25 m snabbpistol) – diametrar i mm, VERIFIERA mot regelverk
+    SPEC = [(10, 50), (10, 100), (9, 180), (8, 260), (7, 340), (6, 420), (5, 500)]
+    R10_MM, CAL_MM = 50.0, 5.6         # .22 lr
+    found = find_rings(a)
+    # matcha hittade ellipser mot specen via kvoten mot 10-ringen, extrapolera saknade ringar
+    r10 = (found[1]['a'] + found[1]['b']) / 2
+    rings, values, src = [], [], []
+    for val, d in SPEC:
+        want = d / 100 * r10
+        hit = min(found, key=lambda e: abs((e['a'] + e['b']) / 2 - want))
+        if abs((hit['a'] + hit['b']) / 2 - want) / want < 0.08:
+            rings.append(hit); src.append('hittad')
+        else:
+            base = rings[-1]; f = d / prev_d
+            rings.append(dict(base, a=base['a'] * f, b=base['b'] * f)); src.append('beräknad')
+        values.append(val); prev_d = d
     px_per_mm = ((rings[1]['a'] + rings[1]['b']) / 2) / R10_MM if len(rings) > 1 else 10
     hole_r = CAL_MM / 2 * px_per_mm
     holes = detect_holes(a, rings, hole_r)
     vis = a.copy()
-    for e, v in zip(rings, values):
-        cv2.ellipse(vis, ((e['cx'], e['cy']), (2 * e['a'], 2 * e['b']), e['ang']), (255, 160, 0), 2)
+    for e, v, sr in zip(rings, values, src):
+        col = (255, 160, 0) if sr == 'hittad' else (180, 180, 180)
+        cv2.ellipse(vis, ((e['cx'], e['cy']), (2 * e['a'], 2 * e['b']), e['ang']), col, 2 if sr == 'hittad' else 1, cv2.LINE_AA)
     out = []
     for k, h in enumerate(sorted(holes, key=lambda h: (h['y'], h['x'])), 1):
         s = score(rings, values, h['x'], h['y'], hole_r)
@@ -111,7 +125,7 @@ if __name__ == '__main__':
         lbl = f"{k}: {s if s is not None else '?'}{'*' if inner else ''}{' ?' if close else ''}"
         cv2.putText(vis, lbl, (c[0] + 30, c[1] - 25), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 9)
         cv2.putText(vis, lbl, (c[0] + 30, c[1] - 25), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 255, 255), 3)
-    print('ringar:', [round((e['a'] + e['b']) / 2) for e in rings], 'px/mm %.1f' % px_per_mm)
+    print('ringar:', [(v, round((e['a'] + e['b']) / 2), sr) for e, v, sr in zip(rings, values, src)], 'px/mm %.2f' % px_per_mm)
     print(json.dumps(out, indent=1, ensure_ascii=False))
     print('summa', sum(o['score'] or 0 for o in out))
     cv2.imwrite('resultat.jpg', vis)

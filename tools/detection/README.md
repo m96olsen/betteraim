@@ -18,5 +18,11 @@ Metod (första referensbilden, 2026-11-30: 5 av 5 hål hittade, inga falska):
 
 Kända begränsningar:
 - Ringar som till stor del täcks av lappar hittas inte (här: 8:an och utåt).
-- Tavlans mått är antagna (10-ring Ø50 mm, .22) – ska komma från grenkatalogen.
+- Tavlans mått kommer från en spec i koden (duelltavla, ISSF 25 m snabbpistol:
+  10 Ø100, inner-tia Ø50, 9 Ø180, 8 Ø260 …) – ska komma från grenkatalogen och verifieras.
+- Ringar som inte hittas räknas fram genom att skala närmaste hittade ring. Det
+  stämmer dåligt längre ut (perspektiv) – 8:an i referensbilden blev ca 9 % för liten.
+
+Referensbild 1 (mil-snabb, duelltavla, .22 lr): 9 + 10 + 10 + 10* + 10 = 49,
+bekräftat av skytten (nr 1 en klar 9:a med 2,8 mm marginal).
 - Ingen riktig perspektivkorrigering än; ellipserna räcker nära centrum.
