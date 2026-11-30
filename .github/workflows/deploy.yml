@@ -106,7 +106,7 @@ jobs:
           T: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
         run: |
           S="ssh -i ~/.ssh/id_deploy -o BatchMode=yes $T"
-          $S 'cd ~/betteraim && php -v | head -1 && php artisan migrate --force && php artisan optimize'
+          $S 'cd ~/betteraim && php -v | head -1 && php artisan migrate --force && php artisan db:seed --class=CatalogSeeder --force && php artisan optimize'
 
       - name: Städa
         if: always()
