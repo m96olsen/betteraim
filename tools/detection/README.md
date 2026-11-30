@@ -26,3 +26,17 @@ Kända begränsningar:
 Referensbild 1 (mil-snabb, duelltavla, .22 lr): 9 + 10 + 10 + 10* + 10 = 49,
 bekräftat av skytten (nr 1 en klar 9:a med 2,8 mm marginal).
 - Ingen riktig perspektivkorrigering än; ellipserna räcker nära centrum.
+
+## Testbilder och mätning
+
+- `referens1.jpg` – riktig bild (mil-snabb, duelltavla, .22 lr), facit 49.
+- `synth.py` – skapar `testbilder/test01–10.jpg` + `facit.json`: de riktiga hålen
+  tas bort och klistras in på slumpade platser (5 per bild, varierande spridning).
+- `evaluate.py` – kör detektorn mot facit.
+
+Resultat 2026-11-30: **50/50 hål hittade, 0 falska, 49/50 rätt poäng.** Felet är ett
+gränsfall: ett hål på 10-linjen gör att ringen anpassas ~1 mm för liten. Gränsfall
+inom 1,5 mm flaggas för skytten.
+
+Obs: testbilderna är syntetiska och från samma foto (samma ljus, vinkel och tavla).
+De visar att metoden hänger ihop – inte hur den klarar riktiga, varierande bilder.

@@ -37,6 +37,35 @@ def find_rings(a):
         rings.append(e)
     return rings
 
+DUEL_SPEC = [(10, 50), (10, 100), (9, 180), (8, 260), (7, 340), (6, 420), (5, 500)]
+
+def build_rings(found, spec=DUEL_SPEC, ref_index=1):
+    """Matcha hittade ellipser mot tavlans spec; saknade ringar räknas fram från närmaste hittade."""
+    if not found: return [], [], []
+    # referens: den hittade ellips som bäst passar spec-kvoterna (oftast 10-ringen)
+    best = None
+    for ref in found:
+        r_ref = (ref['a'] + ref['b']) / 2
+        for ri, (_, d_ref) in enumerate(spec):
+            hits = sum(1 for e in found for _, d in spec
+                       if abs((e['a'] + e['b']) / 2 - r_ref * d / d_ref) / (r_ref * d / d_ref) < 0.06)
+            if best is None or hits > best[0]: best = (hits, ref, d_ref)
+    _, ref, d_ref = best
+    r_ref = (ref['a'] + ref['b']) / 2
+    slots = []
+    for val, d in spec:
+        want = r_ref * d / d_ref
+        hit = min(found, key=lambda e: abs((e['a'] + e['b']) / 2 - want))
+        slots.append(hit if abs((hit['a'] + hit['b']) / 2 - want) / want < 0.08 else None)
+    rings, src = [], []
+    for i, (val, d) in enumerate(spec):
+        if slots[i] is not None:
+            rings.append(slots[i]); src.append('hittad'); continue
+        j = min((k for k in range(len(spec)) if slots[k] is not None), key=lambda k: abs(k - i))
+        f = d / spec[j][1]; b = slots[j]
+        rings.append(dict(b, a=b['a'] * f, b=b['b'] * f)); src.append('beräknad')
+    return rings, [v for v, _ in spec], src
+
 def rho(e, x, y):
     t = math.radians(e['ang'])
     dx, dy = x - e['cx'], y - e['cy']
@@ -64,9 +93,10 @@ def detect_holes(a, rings, hole_r_px):
         # kant mellan lapp och tavla (stor skillnad i bakgrundston) -> inte hål
         X0, X1 = max(0, int(cx) - 60), int(cx) + 60; Y0, Y1 = max(0, int(cy) - 60), int(cy) + 60
         win = bg[Y0:Y1, X0:X1]
-        if int(win.max()) - int(win.min()) > 25: continue
+        if int(win.max()) - int(win.min()) > 45: continue
         # tryckt siffra på lodaxeln (siffrorna sitter rakt ovanför/under centrum)
-        if rings and abs(cx - rings[0]['cx']) < 0.5 * rings[0]['a'] and rel > 0.78: continue
+        # (gäller vita siffror på yttertavlan; krämgula siffror på lappen sorteras redan bort på färg)
+        if rings and bg[int(cy), int(cx)] < 60 and abs(cx - rings[0]['cx']) < 0.5 * rings[0]['a'] and rel > 0.78: continue
         holes.append(dict(x=float(cx), y=float(cy), w=int(w), h=int(h), rel=round(float(rel), 3)))
     return holes
 
@@ -91,20 +121,8 @@ if __name__ == '__main__':
     # Duelltavla (ISSF 25 m snabbpistol) – diametrar i mm, VERIFIERA mot regelverk
     SPEC = [(10, 50), (10, 100), (9, 180), (8, 260), (7, 340), (6, 420), (5, 500)]
     R10_MM, CAL_MM = 50.0, 5.6         # .22 lr
-    found = find_rings(a)
-    # matcha hittade ellipser mot specen via kvoten mot 10-ringen, extrapolera saknade ringar
-    r10 = (found[1]['a'] + found[1]['b']) / 2
-    rings, values, src = [], [], []
-    for val, d in SPEC:
-        want = d / 100 * r10
-        hit = min(found, key=lambda e: abs((e['a'] + e['b']) / 2 - want))
-        if abs((hit['a'] + hit['b']) / 2 - want) / want < 0.08:
-            rings.append(hit); src.append('hittad')
-        else:
-            base = rings[-1]; f = d / prev_d
-            rings.append(dict(base, a=base['a'] * f, b=base['b'] * f)); src.append('beräknad')
-        values.append(val); prev_d = d
-    px_per_mm = ((rings[1]['a'] + rings[1]['b']) / 2) / R10_MM if len(rings) > 1 else 10
+    rings, values, src = build_rings(find_rings(a), SPEC)
+    px_per_mm = ((rings[1]['a'] + rings[1]['b']) / 2) / R10_MM
     hole_r = CAL_MM / 2 * px_per_mm
     holes = detect_holes(a, rings, hole_r)
     vis = a.copy()
@@ -118,7 +136,7 @@ if __name__ == '__main__':
         xmm, ymm = to_mm(rings[1], R10_MM, h['x'], h['y'])
         # avstånd mellan hålkant och närmaste ringlinje, i mm (litet = gränsfall)
         margin = min(abs(rho(e, h['x'], h['y']) * (e['a'] + e['b']) / 2 - (e['a'] + e['b']) / 2 - hole_r) for e in rings) / px_per_mm
-        close = margin < 1.0
+        close = margin < 1.5  # ringanpassningen kan slå fel ~1 mm när ett hål ligger på linjen
         out.append(dict(nr=k, score=s, inner_ten=bool(inner), x_mm=xmm, y_mm=ymm, margin_mm=round(margin, 1), check=close))
         c = (int(h['x']), int(h['y']))
         cv2.circle(vis, c, int(hole_r), (0, 0, 255), 4)

@@ -1,0 +1,422 @@
+{
+ "test01.jpg": [
+  {
+   "x_px": 1042,
+   "y_px": 1054,
+   "x_mm": 35.4,
+   "y_mm": 56.9,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 851,
+   "y_px": 1431,
+   "x_mm": 0.8,
+   "y_mm": -11.9,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1257,
+   "y_px": 1223,
+   "x_mm": 71.8,
+   "y_mm": 27.3,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 793,
+   "y_px": 1261,
+   "x_mm": -8.5,
+   "y_mm": 18.5,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 800,
+   "y_px": 1481,
+   "x_mm": -8.2,
+   "y_mm": -21.1,
+   "score": 10,
+   "inner_ten": true
+  }
+ ],
+ "test02.jpg": [
+  {
+   "x_px": 633,
+   "y_px": 1500,
+   "x_mm": -37.2,
+   "y_mm": -25.2,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 747,
+   "y_px": 1550,
+   "x_mm": -17.7,
+   "y_mm": -33.7,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 735,
+   "y_px": 1642,
+   "x_mm": -20.1,
+   "y_mm": -50.3,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 723,
+   "y_px": 1148,
+   "x_mm": -20.1,
+   "y_mm": 38.6,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 881,
+   "y_px": 1822,
+   "x_mm": 4.3,
+   "y_mm": -82.2,
+   "score": 9,
+   "inner_ten": false
+  }
+ ],
+ "test03.jpg": [
+  {
+   "x_px": 977,
+   "y_px": 1753,
+   "x_mm": 21.2,
+   "y_mm": -69.3,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 767,
+   "y_px": 1474,
+   "x_mm": -13.9,
+   "y_mm": -20.0,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1041,
+   "y_px": 1483,
+   "x_mm": 33.4,
+   "y_mm": -20.4,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 929,
+   "y_px": 1541,
+   "x_mm": 13.8,
+   "y_mm": -31.3,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 749,
+   "y_px": 1590,
+   "x_mm": -17.5,
+   "y_mm": -40.9,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test04.jpg": [
+  {
+   "x_px": 885,
+   "y_px": 1671,
+   "x_mm": 5.7,
+   "y_mm": -54.9,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 872,
+   "y_px": 1341,
+   "x_mm": 4.8,
+   "y_mm": 4.4,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 616,
+   "y_px": 1096,
+   "x_mm": -38.4,
+   "y_mm": 47.5,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 1041,
+   "y_px": 1029,
+   "x_mm": 35.3,
+   "y_mm": 61.4,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 580,
+   "y_px": 1316,
+   "x_mm": -45.5,
+   "y_mm": 7.7,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test05.jpg": [
+  {
+   "x_px": 805,
+   "y_px": 1284,
+   "x_mm": -6.5,
+   "y_mm": 14.4,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 710,
+   "y_px": 1435,
+   "x_mm": -23.6,
+   "y_mm": -13.2,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1004,
+   "y_px": 1055,
+   "x_mm": 28.8,
+   "y_mm": 56.5,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 865,
+   "y_px": 1105,
+   "x_mm": 4.6,
+   "y_mm": 46.9,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 940,
+   "y_px": 1357,
+   "x_mm": 16.5,
+   "y_mm": 1.8,
+   "score": 10,
+   "inner_ten": true
+  }
+ ],
+ "test06.jpg": [
+  {
+   "x_px": 868,
+   "y_px": 891,
+   "x_mm": 6.0,
+   "y_mm": 85.5,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 348,
+   "y_px": 1023,
+   "x_mm": -84.4,
+   "y_mm": 59.5,
+   "score": 8,
+   "inner_ten": false
+  },
+  {
+   "x_px": 902,
+   "y_px": 1254,
+   "x_mm": 10.4,
+   "y_mm": 20.2,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 910,
+   "y_px": 1582,
+   "x_mm": 10.4,
+   "y_mm": -38.8,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 836,
+   "y_px": 1125,
+   "x_mm": -0.5,
+   "y_mm": 43.2,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test07.jpg": [
+  {
+   "x_px": 903,
+   "y_px": 1493,
+   "x_mm": 9.5,
+   "y_mm": -22.8,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1148,
+   "y_px": 1384,
+   "x_mm": 52.3,
+   "y_mm": -2.1,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 940,
+   "y_px": 1354,
+   "x_mm": 16.5,
+   "y_mm": 2.4,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1028,
+   "y_px": 1294,
+   "x_mm": 32.0,
+   "y_mm": 13.6,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 966,
+   "y_px": 1627,
+   "x_mm": 19.8,
+   "y_mm": -46.7,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test08.jpg": [
+  {
+   "x_px": 880,
+   "y_px": 1369,
+   "x_mm": 6.1,
+   "y_mm": -0.6,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 677,
+   "y_px": 1390,
+   "x_mm": -29.1,
+   "y_mm": -5.2,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 854,
+   "y_px": 1281,
+   "x_mm": 1.9,
+   "y_mm": 15.2,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1148,
+   "y_px": 1319,
+   "x_mm": 52.6,
+   "y_mm": 9.6,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 603,
+   "y_px": 1334,
+   "x_mm": -41.6,
+   "y_mm": 4.6,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test09.jpg": [
+  {
+   "x_px": 809,
+   "y_px": 1039,
+   "x_mm": -4.8,
+   "y_mm": 58.6,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 844,
+   "y_px": 1292,
+   "x_mm": 0.2,
+   "y_mm": 13.2,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 1046,
+   "y_px": 967,
+   "x_mm": 36.4,
+   "y_mm": 72.5,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 990,
+   "y_px": 1251,
+   "x_mm": 25.6,
+   "y_mm": 21.2,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 1102,
+   "y_px": 1338,
+   "x_mm": 44.6,
+   "y_mm": 6.0,
+   "score": 10,
+   "inner_ten": false
+  }
+ ],
+ "test10.jpg": [
+  {
+   "x_px": 645,
+   "y_px": 1262,
+   "x_mm": -34.1,
+   "y_mm": 17.7,
+   "score": 10,
+   "inner_ten": false
+  },
+  {
+   "x_px": 937,
+   "y_px": 1253,
+   "x_mm": 16.4,
+   "y_mm": 20.6,
+   "score": 10,
+   "inner_ten": true
+  },
+  {
+   "x_px": 492,
+   "y_px": 1096,
+   "x_mm": -59.8,
+   "y_mm": 47.0,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 620,
+   "y_px": 995,
+   "x_mm": -37.3,
+   "y_mm": 65.7,
+   "score": 9,
+   "inner_ten": false
+  },
+  {
+   "x_px": 651,
+   "y_px": 720,
+   "x_mm": -30.8,
+   "y_mm": 115.4,
+   "score": 8,
+   "inner_ten": false
+  }
+ ]
+}
