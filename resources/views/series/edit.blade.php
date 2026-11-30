@@ -42,8 +42,20 @@
     <svg id="target" class="block aspect-square w-full touch-manipulation select-none" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 <div class="mt-2 flex items-center justify-between text-xs text-neutral-500">
-    <span>Tryck där träffen sitter. Tryck på en träff för att ta bort den.</span>
+    <span>Tryck där träffen sitter. Tryck på en träff för att ändra eller ta bort den.</span>
     <button type="button" id="zoom" class="rounded-lg border border-neutral-700 px-2.5 py-1 text-neutral-300">Zooma ut</button>
+</div>
+
+<div id="sheet" class="mt-3 hidden rounded-2xl border border-yellow-400/60 bg-neutral-900 p-3">
+    <div class="mb-2 flex items-center justify-between text-sm">
+        <span id="sheetTitle" class="font-semibold"></span>
+        <button type="button" id="sheetClose" class="rounded-lg px-2 py-1 text-neutral-400 hover:text-neutral-100">Klar</button>
+    </div>
+    <div id="sheetConfirm" class="mb-2 hidden">
+        <div class="mb-1 text-xs text-orange-300">Nära ringlinjen – vilket värde är rätt?</div>
+        <div id="sheetConfirmBtns" class="grid grid-cols-2 gap-2"></div>
+    </div>
+    <div id="sheetBtns" class="grid grid-cols-5 gap-1.5"></div>
 </div>
 
 <div class="mt-4 flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3">
@@ -82,6 +94,7 @@
     let shots = @json($shots);
     let photo = @json($image);
     let rectCanvas = null; // ny uppriktad bild som ska laddas upp
+    let selected = -1;     // index för vald träff (rättning)
     let view = photo ? 'photo' : 'drawn';
 
     const NS = 'http://www.w3.org/2000/svg';
@@ -130,6 +143,7 @@
         if (target.inner && !onPhoto) el('circle', { cx: 0, cy: 0, r: target.inner / 2, fill: 'none', stroke: '#e9e2c9', 'stroke-width': R / 300, 'stroke-dasharray': `${R / 60} ${R / 90}` });
         shots.forEach((s, i) => {
             if (s.x === null) return;
+            if (i === selected) el('circle', { cx: s.x, cy: -s.y, r: caliber / 2 + R / 35, fill: 'none', stroke: '#fff', 'stroke-width': R / 160 });
             if (onPhoto) {
                 // på fotot: ring runt hålet så att själva hålet syns
                 el('circle', { cx: s.x, cy: -s.y, r: caliber / 2 + R / 120, fill: 'none', stroke: s.check ? '#fb923c' : '#facc15', 'stroke-width': R / 220 });
@@ -151,8 +165,10 @@
         let sum = 0;
         shots.forEach((s, i) => {
             const r = score(s.x, s.y); sum += r.score;
-            const chip = document.createElement('span');
-            chip.className = 'rounded-md px-2 py-0.5 ' + (s.check ? 'bg-orange-950 text-orange-300' : 'bg-neutral-800');
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'rounded-md px-2 py-0.5 ' + (i === selected ? 'ring-2 ring-white ' : '') + (s.check ? 'bg-orange-950 text-orange-300' : 'bg-neutral-800');
+            chip.addEventListener('click', () => select(i));
             chip.textContent = (s.x === null ? 'Bom' : r.score) + (r.inner ? '*' : '') + (s.check ? '?' : '');
             list.appendChild(chip);
         });
@@ -160,7 +176,83 @@
         document.getElementById('sum').textContent = sum;
         document.getElementById('count').textContent = `${shots.length} av ${maxShots} skott`;
         document.getElementById('shotsInput').value = JSON.stringify(shots);
+        drawSheet();
     }
+
+    /* ---------- rättning: välj poäng, träffen flyttas minimalt längs radien ---------- */
+    const ringsAsc = [...rings].reverse();                 // minst först (högst poäng)
+    const EPS = 0.3;                                        // mm innanför/utanför linjen
+    function bounds(value, inner) {
+        // tillåtna avstånd (mm) från centrum till hålkanten för ett visst värde
+        if (inner) return [-Infinity, target.inner / 2];
+        const k = ringsAsc.findIndex(r => r.score === value);
+        const hi = ringsAsc[k].diameter_mm / 2;
+        let lo = k > 0 ? ringsAsc[k - 1].diameter_mm / 2 : -Infinity;
+        if (k === 0 && target.inner) lo = target.inner / 2;    // "10" utan stjärna = utanför inner-tian
+        return [lo, hi];
+    }
+    function setValue(i, value, inner) {
+        const s = shots[i];
+        if (value === 'miss') { shots[i] = { x: null, y: null, src: s.src === 'auto' ? 'auto_corrected' : s.src }; return close(); }
+        if (value === 'delete') { shots.splice(i, 1); return close(); }
+        let x = s.x, y = s.y;
+        if (x === null) { x = 0; y = ringsAsc[0].diameter_mm / 4; }   // bom -> lägg rakt upp
+        const r = Math.hypot(x, y), ang = r > 0.01 ? Math.atan2(y, x) : Math.PI / 2;
+        const [lo, hi] = bounds(value, inner);
+        let edge = r - caliber / 2;
+        if (edge > hi) edge = hi - EPS;
+        else if (edge <= lo) edge = lo + EPS;
+        const nr = Math.max(0.1, edge + caliber / 2);
+        shots[i] = { x: Math.round(nr * Math.cos(ang) * 10) / 10, y: Math.round(nr * Math.sin(ang) * 10) / 10,
+            src: s.src === 'auto' ? 'auto_corrected' : (s.src || 'manual'), conf: s.conf, check: false };
+        close();
+    }
+    function select(i) { selected = (selected === i ? -1 : i); draw(); }
+    function close() { selected = -1; draw(); }
+
+    function valueButton(label, active, onClick, extra = '') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        // extra = egna färg-/storleksklasser i stället för standard
+        b.className = 'rounded-lg px-2 font-semibold tabular-nums ' + (extra ||
+            ('py-2 text-sm ' + (active ? 'bg-yellow-400 text-neutral-950' : 'bg-neutral-800 text-neutral-100 hover:bg-neutral-700')));
+        b.textContent = label;
+        b.addEventListener('click', onClick);
+        return b;
+    }
+    function drawSheet() {
+        const sheet = document.getElementById('sheet');
+        if (selected < 0 || selected >= shots.length) { sheet.classList.add('hidden'); return; }
+        sheet.classList.remove('hidden');
+        const s = shots[selected], cur = score(s.x, s.y);
+        document.getElementById('sheetTitle').textContent =
+            `Skott ${selected + 1} · ${s.x === null ? 'Bom' : cur.score + (cur.inner ? '*' : '')}`;
+        const btns = document.getElementById('sheetBtns');
+        btns.innerHTML = '';
+        if (target.inner) btns.appendChild(valueButton(ringsAsc[0].score + '*', s.x !== null && cur.inner, () => setValue(selected, ringsAsc[0].score, true)));
+        ringsAsc.forEach(r => btns.appendChild(valueButton(String(r.score),
+            s.x !== null && cur.score === r.score && !cur.inner, () => setValue(selected, r.score, false))));
+        btns.appendChild(valueButton('Bom', s.x === null, () => setValue(selected, 'miss')));
+        btns.appendChild(valueButton('Ta bort', false, () => setValue(selected, 'delete'), 'col-span-2 py-2 text-sm bg-red-950 text-red-300'));
+
+        // gränsfall: de två värdena på var sida om närmaste linje
+        const conf = document.getElementById('sheetConfirm');
+        if (s.check && s.x !== null) {
+            const edge = Math.hypot(s.x, s.y) - caliber / 2;
+            const lines = [];
+            if (target.inner) lines.push({ r: target.inner / 2, inside: [ringsAsc[0].score, true], outside: [ringsAsc[0].score, false] });
+            ringsAsc.forEach((r, k) => lines.push({ r: r.diameter_mm / 2, inside: [r.score, false],
+                outside: k + 1 < ringsAsc.length ? [ringsAsc[k + 1].score, false] : ['miss', false] }));
+            const near = lines.reduce((p, q) => (Math.abs(edge - q.r) < Math.abs(edge - p.r) ? q : p));
+            const lab = ([v, inn]) => (v === 'miss' ? 'Bom' : v + (inn ? '*' : ''));
+            const cb = document.getElementById('sheetConfirmBtns');
+            cb.innerHTML = '';
+            [near.outside, near.inside].forEach(([v, inn]) => cb.appendChild(valueButton(lab([v, inn]),
+                false, () => setValue(selected, v, inn), 'py-3 text-base bg-orange-950 text-orange-200')));
+            conf.classList.remove('hidden');
+        } else conf.classList.add('hidden');
+    }
+    document.getElementById('sheetClose').addEventListener('click', close);
 
     function toMm(evt) {
         const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY;
@@ -170,15 +262,16 @@
 
     svg.addEventListener('click', (evt) => {
         const { x, y } = toMm(evt);
-        const hit = shots.findIndex(s => s.x !== null && Math.hypot(s.x - x, s.y - y) < Math.max(caliber, 4));
-        if (hit >= 0) { shots.splice(hit, 1); draw(); return; }
+        const hit = shots.findIndex(s => s.x !== null && Math.hypot(s.x - x, s.y - y) < Math.max(caliber * 1.2, 5));
+        if (hit >= 0) { select(hit); return; }
+        if (selected >= 0) { close(); return; }        // tryck bredvid stänger rättningen
         if (shots.length >= maxShots) return;
         shots.push({ x, y, src: 'manual' }); draw();
     });
     document.getElementById('zoom').addEventListener('click', () => { zoomed = !zoomed; draw(); });
     document.querySelectorAll('.viewbtn').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; draw(); }));
     document.getElementById('miss').addEventListener('click', () => { if (shots.length < maxShots) { shots.push({ x: null, y: null, src: 'manual' }); draw(); } });
-    document.getElementById('undo').addEventListener('click', () => { shots.pop(); draw(); });
+    document.getElementById('undo').addEventListener('click', () => { shots.pop(); selected = -1; draw(); });
     document.getElementById('photoBtn').addEventListener('click', () => document.getElementById('photo').click());
     document.getElementById('photoLibBtn').addEventListener('click', () => document.getElementById('photoLib').click());
     const statusEl = document.getElementById('detectStatus');
@@ -247,7 +340,7 @@
         if (found.length > maxShots) msg = `Hittade ${found.length} möjliga träffar – fler än serien har. De ${maxShots} tydligaste är markerade.`;
         if (kept.length < maxShots) msg += ' Tryck på bilden där en träff saknas, eller lägg till bom.';
         if (checks) msg += ` ${checks} ligger nära en ringlinje (orange) – kontrollera.`;
-        status(msg + ' Tryck på en markering för att ta bort den.', kept.length === maxShots && !checks ? 'ok' : 'warn');
+        status(msg + ' Tryck på en träff för att ändra värdet.', kept.length === maxShots && !checks ? 'ok' : 'warn');
         draw();
     }
 
