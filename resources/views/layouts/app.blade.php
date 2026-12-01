@@ -10,7 +10,7 @@
 </head>
 <body class="min-h-dvh bg-neutral-950 text-neutral-100 antialiased">
     <header class="sticky top-0 z-10 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur">
-        <div class="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+        <div class="mx-auto flex {{ ($wide ?? false) ? 'max-w-5xl' : 'max-w-xl' }} items-center justify-between px-4 py-3">
             <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
                 <span class="inline-block size-5 rounded-full border-4 border-yellow-400"></span>
                 Better<span class="text-yellow-400">Aim</span>
@@ -24,7 +24,7 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-xl px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main class="mx-auto {{ ($wide ?? false) ? 'max-w-5xl' : 'max-w-xl' }} px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         @yield('content')
     </main>
 </body>

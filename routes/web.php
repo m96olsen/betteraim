@@ -4,6 +4,10 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\AnalysisController;
+use App\Http\Controllers\Competition\CompetitionController;
+use App\Http\Controllers\Competition\EntryController;
+use App\Http\Controllers\Competition\JoinController;
+use App\Http\Controllers\Competition\MarkerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SeriesController;
 use App\Http\Controllers\SessionController;
@@ -37,6 +41,25 @@ Route::middleware('auth')->group(function () {
     Route::get('/session/{session}/serie/{ord}/bild', [SeriesController::class, 'image'])->whereNumber('ord')->name('series.image');
 
     Route::get('/analys', [AnalysisController::class, 'index'])->name('analysis.index');
+
+    // Tävlingar (docs/beslut.md #6)
+    Route::get('/tavlingar', [CompetitionController::class, 'index'])->name('competitions.index');
+    Route::get('/tavlingar/ny', [CompetitionController::class, 'create'])->name('competitions.create');
+    Route::post('/tavlingar', [CompetitionController::class, 'store'])->name('competitions.store');
+    Route::get('/tavlingar/{competition}', [CompetitionController::class, 'show'])->name('competitions.show');
+    Route::put('/tavlingar/{competition}', [CompetitionController::class, 'update'])->name('competitions.update');
+    Route::delete('/tavlingar/{competition}', [CompetitionController::class, 'destroy'])->name('competitions.destroy');
+    Route::post('/tavlingar/{competition}/deltagare', [EntryController::class, 'store'])->name('competitions.entries.store');
+    Route::post('/tavlingar/{competition}/fordela-banor', [EntryController::class, 'assignLanes'])->name('competitions.entries.assign');
+    Route::put('/tavlingar/{competition}/deltagare/{entry}', [EntryController::class, 'update'])->name('competitions.entries.update');
+    Route::delete('/tavlingar/{competition}/deltagare/{entry}', [EntryController::class, 'destroy'])->name('competitions.entries.destroy');
+    Route::post('/tavlingar/{competition}/markorer', [MarkerController::class, 'store'])->name('competitions.markers.store');
+    Route::put('/tavlingar/{competition}/markorer/{marker}', [MarkerController::class, 'update'])->name('competitions.markers.update');
+    Route::delete('/tavlingar/{competition}/markorer/{marker}', [MarkerController::class, 'destroy'])->name('competitions.markers.destroy');
+    Route::get('/anslut', [JoinController::class, 'form'])->name('competitions.join.form');
+    Route::post('/anslut', [JoinController::class, 'lookup'])->name('competitions.join.lookup');
+    Route::get('/anslut/{code}', [JoinController::class, 'show'])->name('competitions.join');
+    Route::post('/anslut/{code}', [JoinController::class, 'store'])->name('competitions.join.store');
     Route::post('/logga-ut', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/bekrafta-epost/{id}/{hash}', [VerificationController::class, 'verify'])

@@ -39,6 +39,11 @@
     </a>
 </div>
 
+<a href="{{ route('competitions.index') }}" class="mt-3 flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-5 py-3 hover:border-neutral-700">
+    <span><span class="font-semibold">Tävlingar</span> <span class="text-sm text-neutral-400">· arrangera, anmäl dig eller markera</span></span>
+    <span class="text-neutral-500">→</span>
+</a>
+
 <section class="mt-8">
     <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-400">Senaste sessioner</h2>
     @forelse($recent as $s)

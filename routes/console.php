@@ -35,6 +35,13 @@ Artisan::command('app:smoke', function () {
         $urls[] = "/session/{$session->id}/serie/2";
         $urls[] = "/session/{$session->id}/serie/2/bild";
     }
+    $urls[] = '/tavlingar';
+    $urls[] = '/tavlingar/ny';
+    $urls[] = '/anslut';
+    $comp = \App\Models\Competition::where('organizer_id', $user->id)->latest()->first();
+    if ($comp) {
+        $urls[] = "/tavlingar/{$comp->id}";
+    }
     $logFile = storage_path('logs/laravel.log');
     $logSize = is_file($logFile) ? filesize($logFile) : 0;
     $kernel = app(\Illuminate\Contracts\Http\Kernel::class);

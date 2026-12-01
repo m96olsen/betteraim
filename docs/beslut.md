@@ -66,3 +66,22 @@ Betalning sker direkt på webben, inte via App Store / Google Play.
 
 Före lansering av betalning: firma med F-skatt, moms, användarvillkor och
 ångerrätt – stäm av med Skatteverket eller redovisningskonsult.
+
+## 6. Tävlingar på bana (2026-12-01)
+
+En klubb eller användare arrangerar en tävling i en gren. Första versionen:
+**ett skjutlag, upp till 30 banor, en start per skytt.**
+
+- **Deltagare** läggs till av arrangören eller ansluter själva med en kod/länk.
+  Vapengrupp (A, B, C, R) krävs; klass (1, 2, 3, VY, VÄ, Dam) är valbar per tävling.
+  Grupper och klasser är data (`config/betteraim.php`).
+- **Markörer** är arrangören eller deltagare med konto; arrangören fördelar banor.
+- **Markering**: markören väljer sina banor, appen går bana för bana (nummer + namn),
+  öppnar kameran, läser av, markören rättar, läser upp och sparar; sedan nästa bana.
+  **Protest** avgörs på plats genom pluggning, och det resultatet sparas.
+- **Arrangörens vy** (främst laptop) blir grön för en serie när alla aktiva banor är registrerade.
+- **Resultat** visualiseras efter tävlingen; deltagare med konto kan spara sina serier
+  som egen session.
+
+Steg 1–2 (tävling, deltagare, markörer) byggda 2026-12-01. Steg 3–5: markering,
+arrangörens tavla, resultatlista.
