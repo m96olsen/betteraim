@@ -8,6 +8,7 @@ use App\Http\Controllers\Competition\CompetitionController;
 use App\Http\Controllers\Competition\EntryController;
 use App\Http\Controllers\Competition\JoinController;
 use App\Http\Controllers\Competition\MarkerController;
+use App\Http\Controllers\CustomDisciplineController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SeriesController;
 use App\Http\Controllers\SessionController;
@@ -41,6 +42,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/session/{session}/serie/{ord}/bild', [SeriesController::class, 'image'])->whereNumber('ord')->name('series.image');
 
     Route::get('/analys', [AnalysisController::class, 'index'])->name('analysis.index');
+
+    // Egna tävlingsformer
+    Route::get('/grenar', [CustomDisciplineController::class, 'index'])->name('disciplines.index');
+    Route::get('/grenar/ny', [CustomDisciplineController::class, 'create'])->name('disciplines.create');
+    Route::post('/grenar', [CustomDisciplineController::class, 'store'])->name('disciplines.store');
+    Route::delete('/grenar/{discipline}', [CustomDisciplineController::class, 'destroy'])->name('disciplines.destroy');
 
     // Tävlingar (docs/beslut.md #6)
     Route::get('/tavlingar', [CompetitionController::class, 'index'])->name('competitions.index');

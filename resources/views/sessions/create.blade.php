@@ -15,13 +15,14 @@
                 <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-4 has-[:checked]:border-yellow-400">
                     <span>
                         <span class="block font-semibold">{{ $d->name }}</span>
-                        <span class="block text-xs text-neutral-400">{{ $cats[$d->category] ?? $d->category }} · {{ (int) $d->distance_m }} m · {{ $d->totalShots() }} skott</span>
+                        <span class="block text-xs text-neutral-400">{{ $d->categoryLabel() }} · {{ (int) $d->distance_m }} m · {{ $d->totalShots() }} skott</span>
                     </span>
                     <input type="radio" name="discipline_id" value="{{ $d->id }}" class="size-5 accent-yellow-400"
                         @checked(old('discipline_id', $selected) === $d->id || ($loop->first && !old('discipline_id') && !$selected))>
                 </label>
             @endforeach
         </div>
+        <a href="{{ route('disciplines.index') }}" class="mt-2 inline-block text-sm text-yellow-400 underline">Egna tävlingsformer …</a>
     </fieldset>
 
     <fieldset>

@@ -38,7 +38,7 @@ class Analysis
                     $sum += $shot->score;
                     $shots->push([
                         'x' => $shot->x_mm, 'y' => $shot->y_mm, 'score' => $shot->score, 'inner' => $shot->inner_ten,
-                        'stage' => $p['stage_ord'], 'stage_name' => $p['stage_name'],
+                        'stage' => $p['stage_ord'], 'stage_name' => $p['stage_name'], 'target' => $p['target_id'],
                         'session' => $s->started_at->locale('sv')->isoFormat('D MMM'),
                         'series' => $p['series_in_stage'], 'nr' => $shot->ord,
                     ]);
@@ -57,9 +57,16 @@ class Analysis
             ];
         }
 
-        $stages = $discipline->stages->where('is_practice', false)->values()->map(function ($st, $i) use ($shots) {
-            return ['ord' => $st->ord, 'name' => $st->name, 'slot' => $i + 1] + self::stats($shots->where('stage', $st->ord));
+        // Färgplats per moment räknas inom varje tavla (högst 3 validerade färger; fler blir grå, slot 0)
+        $perTarget = [];
+        $stages = $discipline->stages->where('is_practice', false)->values()->map(function ($st) use ($shots, $discipline, &$perTarget) {
+            $target = $st->target_id ?? $discipline->target_id;
+            $n = $perTarget[$target] = ($perTarget[$target] ?? 0) + 1;
+
+            return ['ord' => $st->ord, 'name' => $st->name, 'target' => $target, 'slot' => $n <= 3 ? $n : 0]
+                + self::stats($shots->where('stage', $st->ord));
         });
+        $targets = $discipline->targets();
 
         $complete = collect($perSession)->where('complete', true);
 
@@ -68,9 +75,19 @@ class Analysis
             'shots' => $shots->values(),
             'overall' => self::stats($shots),
             'stages' => $stages,
+            // en träffbild per tavla som används
+            'plots' => $stages->pluck('target')->unique()->values()->map(fn ($tid) => [
+                'target' => $targets[$tid],
+                'stages' => $stages->where('target', $tid)->values(),
+                'shots' => $shots->where('target', $tid)->values(),
+                'stats' => self::stats($shots->where('target', $tid)),
+            ]),
+            'per_series_max' => (int) $discipline->stages->where('is_practice', false)
+                ->max(fn ($st) => $st->shots_per_series * (int) collect($targets[$st->target_id ?? $discipline->target_id]->rings)->max('score')),
             'best' => $complete->sortByDesc('total')->first(),
             'latest' => collect($perSession)->last(),
-            'drift' => self::drift($stages),
+            // jämför bara moment som skjuts på samma tavla
+            'drift' => self::drift($stages->where('target', ($stages->first() ?? [])['target'] ?? null)->values()),
         ];
     }
 

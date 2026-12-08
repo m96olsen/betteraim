@@ -13,6 +13,7 @@
             <option value="{{ $d->id }}" @selected(old('discipline_id') === $d->id)>{{ $d->name }} ({{ $d->totalShots() }} skott)</option>
         @endforeach
     </select>
+    <a href="{{ route('disciplines.index') }}" class="mt-1 inline-block text-xs text-yellow-400 underline">Egna tävlingsformer …</a>
 </label>
 @endunless
 <div class="grid grid-cols-2 gap-3">

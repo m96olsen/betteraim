@@ -41,6 +41,14 @@ Utgångna foton raderas av `php artisan images:prune` (schemalagt dagligen).
 Grenar, serier, tider och tavlor ligger i databasen (utkast: `docs/utkast/grenkatalog.sql`).
 Nya grenar läggs till utan kodändring. Detaljer verifieras mot SvSF:s regler.
 
+**Tillägg (2026-12-08): egna tävlingsformer.** En användare kan sätta ihop en egen
+form moment för moment av standardgrenarnas serier (t.ex. GPSSK:s tisdagsserie:
+2×150 s, 2×20 s, 2×10 s standardpistol + 3 serier snabbskjutning 5×3 s). Den sparas
+som en gren med ägare (`disciplines.owner_id`) och syns bara för ägaren – och för
+deltagare i tävlingar som använder den. Varje moment kan ha egen tavla
+(`discipline_stages.target_id`), så poäng, avläsning och träffbild följer momentets tavla.
+En form som redan använts göms i stället för att raderas, så att resultaten finns kvar.
+
 ## 4. Bildtolkning körs i telefonen (2026-11-30)
 
 Träffdetektering körs i webbläsaren (OpenCV.js / ONNX Runtime Web) så att

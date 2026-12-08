@@ -53,6 +53,16 @@ class CatalogSeeder extends Seeder
                 'sort' => 10,
             ],
             [
+                'id' => 'snabbskjutning_duell',
+                'name' => 'Snabbskjutning / Duell',
+                'category' => 'sport',
+                'target_id' => 'issf_25m_rapid',
+                'distance_m' => 25,
+                'description' => '6 serier à 5 skott, tavlan visas 3 s per skott',
+                'active' => true,
+                'sort' => 20,
+            ],
+            [
                 'id' => 'mil_snabb',
                 'name' => 'Militär snabbmatch',
                 'category' => 'nationell',
@@ -69,11 +79,16 @@ class CatalogSeeder extends Seeder
             ['discipline_id' => 'standardpistol', 'ord' => 2, 'name' => '20 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 20,  'is_practice' => false],
             ['discipline_id' => 'standardpistol', 'ord' => 3, 'name' => '10 s',  'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 10,  'is_practice' => false],
 
+            // Snabbskjutning / Duell: 5 skott per serie, 3 s per skott (antal serier: VERIFIERA)
+            ['discipline_id' => 'snabbskjutning_duell', 'ord' => 1, 'name' => '5×3 s', 'series_count' => 6, 'shots_per_series' => 5, 'time_limit_s' => 3, 'is_practice' => false],
+
             // Mil-snabb helmatch (uppgifter från Henrik, 2026-11-30)
             ['discipline_id' => 'mil_snabb', 'ord' => 0, 'name' => 'Provserie', 'series_count' => 1, 'shots_per_series' => 5, 'time_limit_s' => 10, 'is_practice' => true],
             ['discipline_id' => 'mil_snabb', 'ord' => 1, 'name' => '10 s',      'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 10, 'is_practice' => false],
             ['discipline_id' => 'mil_snabb', 'ord' => 2, 'name' => '8 s',       'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 8,  'is_practice' => false],
             ['discipline_id' => 'mil_snabb', 'ord' => 3, 'name' => '6 s',       'series_count' => 4, 'shots_per_series' => 5, 'time_limit_s' => 6,  'is_practice' => false],
         ], ['discipline_id', 'ord'], ['name', 'series_count', 'shots_per_series', 'time_limit_s', 'is_practice']);
+
+        DB::table('discipline_stages')->where('discipline_id', 'snabbskjutning_duell')->update(['time_per_shot' => true]);
     }
 }

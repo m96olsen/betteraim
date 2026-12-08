@@ -4,7 +4,7 @@
 <style>
     /* Diagramfärger: validerade (dataviz-skillens validator) mot kortytan #171717, alla par */
     .viz { --surface: #171717; --grid: #2a2a2a; --ink-2: #a3a3a3; --ring: #3f3f46;
-           --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; }
+           --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-0: #9ca3af; }
 </style>
 
 <a href="{{ route('dashboard') }}" class="text-sm text-neutral-400 hover:text-neutral-200">← Hem</a>
@@ -19,7 +19,7 @@
     $fmt = fn ($v, $d = 1) => $v === null ? '–' : rtrim(rtrim(number_format((float) $v, $d, ',', ''), '0'), ',');
     $o = $a['overall'];
     $sess = $a['sessions'];
-    $perSeriesMax = $discipline->stages->where('is_practice', false)->first()->shots_per_series * (int) collect($discipline->target->rings)->max('score');
+    $perSeriesMax = $a['per_series_max'];
 @endphp
 
 {{-- Filter: en rad ovanför diagrammen --}}
@@ -107,12 +107,14 @@
 </section>
 
 {{-- Samlad träffbild --}}
+@foreach($a['plots'] as $plot)
 <section class="viz mt-8">
-    <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-400">Samlad träffbild</h2>
+    <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-400">Samlad träffbild{{ $a['plots']->count() > 1 ? ' · '.$plot['target']->name : '' }}</h2>
     @php
-        $rings = collect($discipline->target->rings)->sortByDesc('diameter_mm')->values();
-        $inner = $discipline->target->inner_ten_diameter_mm;
-        $hits = $a['shots']->filter(fn ($s) => $s['x'] !== null);
+        $o = $plot['stats'];
+        $rings = collect($plot['target']->rings)->sortByDesc('diameter_mm')->values();
+        $inner = $plot['target']->inner_ten_diameter_mm;
+        $hits = $plot['shots']->filter(fn ($s) => $s['x'] !== null);
         $maxR = $hits->map(fn ($s) => hypot($s['x'], $s['y']))->max() ?? 0;
         $r9 = ($rings[max(0, $rings->count() - 2)]['diameter_mm'] ?? 200) / 2;
         $VR = max($r9 * 1.25, $maxR + 15);
@@ -138,11 +140,11 @@
                 <circle cx="{{ $o['mpi'][0] }}" cy="{{ -$o['mpi'][1] }}" r="{{ $o['mr'] }}" fill="none" stroke="#e5e5e5" stroke-width="{{ $sw * 1.5 }}" stroke-dasharray="{{ $VR / 40 }} {{ $VR / 60 }}" opacity=".7"/>
             @endif
             @foreach($hits as $s)
-                @php($slot = $a['stages']->firstWhere('ord', $s['stage'])['slot'] ?? 1)
+                @php($slot = $plot['stages']->firstWhere('ord', $s['stage'])['slot'] ?? 0)
                 <circle class="pt cursor-pointer" cx="{{ $s['x'] }}" cy="{{ -$s['y'] }}" r="{{ $dot }}" fill="var(--series-{{ $slot }})" stroke="var(--surface)" stroke-width="{{ $sw * 2 }}"
                     data-info="{{ $s['session'] }} · {{ $s['stage_name'] }}, serie {{ $s['series'] }}, skott {{ $s['nr'] }} · {{ $s['score'] }}{{ $s['inner'] ? '*' : '' }}"/>
             @endforeach
-            @foreach($a['stages'] as $st)
+            @foreach($plot['stages'] as $st)
                 @if($st['mpi'])
                     @php($c = 'var(--series-'.$st['slot'].')')
                     <g stroke="var(--surface)" stroke-width="{{ $sw * 6 }}" stroke-linecap="round">
@@ -159,7 +161,7 @@
         </svg>
     </div>
     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-300">
-        @foreach($a['stages'] as $st)
+        @foreach($plot['stages'] as $st)
             <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full" style="background: var(--series-{{ $st['slot'] }})"></span>{{ $st['name'] }}</span>
         @endforeach
         <span class="inline-flex items-center gap-1.5 text-neutral-400">＋ medelträffpunkt</span>
@@ -167,6 +169,9 @@
     </div>
     <p class="info mt-2 min-h-5 text-xs text-neutral-300"></p>
 </section>
+@endforeach
+@php($o = $a['overall'])
+
 
 {{-- Jämförelse mellan moment --}}
 <section class="mt-8">

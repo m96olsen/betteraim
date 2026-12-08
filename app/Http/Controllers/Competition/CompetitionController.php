@@ -26,10 +26,11 @@ class CompetitionController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         return view('competitions.create', [
-            'disciplines' => Discipline::where('active', true)->with('stages')->orderBy('category')->orderBy('sort')->get(),
+            'disciplines' => Discipline::visibleTo($request->user())->with('stages')
+                ->orderByRaw('owner_id is not null')->orderBy('category')->orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 
@@ -102,7 +103,7 @@ class CompetitionController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'discipline_id' => [$competition ? 'sometimes' : 'required', Rule::exists('disciplines', 'id')->where('active', true)],
+            'discipline_id' => [$competition ? 'sometimes' : 'required', Rule::in(Discipline::visibleTo($request->user())->pluck('id')->all())],
             'date' => ['required', 'date'],
             'location' => ['nullable', 'string', 'max:120'],
             'lanes' => ['required', 'integer', 'min:1', 'max:'.config('betteraim.max_lanes')],

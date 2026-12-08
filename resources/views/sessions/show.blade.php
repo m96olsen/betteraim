@@ -34,7 +34,7 @@
         <div class="mb-2 flex items-baseline justify-between">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-neutral-400">
                 {{ $first['is_practice'] ? 'Provserie' : $first['stage_name'] }}
-                @if($first['time_limit_s']) <span class="font-normal normal-case text-neutral-500">· {{ $fmt($first['time_limit_s']) }} s per serie</span>@endif
+                @if($first['time_limit_s']) <span class="font-normal normal-case text-neutral-500">· {{ $fmt($first['time_limit_s']) }} s per {{ $first['time_per_shot'] ? 'skott' : 'serie' }}</span>@endif
             </h2>
             @unless($first['is_practice'])<span class="text-sm tabular-nums text-neutral-400">{{ $stageSum }}</span>@endunless
         </div>

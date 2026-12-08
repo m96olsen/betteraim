@@ -37,7 +37,7 @@ class SeriesController extends Controller
             'total' => $plan->count(),
             'series' => $series,
             'shots' => $series ? $series->shots->map(fn ($s) => ['x' => $s->x_mm, 'y' => $s->y_mm])->values() : collect(),
-            'target' => $session->discipline->target,
+            'target' => \App\Models\Target::findOrFail($step['target_id']),
         ]);
     }
 
@@ -69,7 +69,7 @@ class SeriesController extends Controller
             'transform' => ['nullable', 'required_with:image', 'json'],
         ]);
         $shots = collect(json_decode($data['shots'], true))->take($step['shots'])->values();
-        $target = $session->discipline->target;
+        $target = \App\Models\Target::findOrFail($step['target_id']);
 
         DB::transaction(function () use ($request, $session, $ord, $step, $data, $shots, $target) {
             $series = $session->series()->updateOrCreate(

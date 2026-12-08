@@ -35,6 +35,8 @@ Artisan::command('app:smoke', function () {
         $urls[] = "/session/{$session->id}/serie/2";
         $urls[] = "/session/{$session->id}/serie/2/bild";
     }
+    $urls[] = '/grenar';
+    $urls[] = '/grenar/ny';
     $urls[] = '/tavlingar';
     $urls[] = '/tavlingar/ny';
     $urls[] = '/anslut';

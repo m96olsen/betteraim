@@ -21,8 +21,8 @@ class SessionController extends Controller
 
     public function create(Request $request): View
     {
-        $disciplines = Discipline::where('active', true)->with('stages')
-            ->orderBy('category')->orderBy('sort')->get();
+        $disciplines = Discipline::visibleTo($request->user())->with('stages')
+            ->orderByRaw('owner_id is not null')->orderBy('category')->orderBy('sort')->orderBy('name')->get();
 
         return view('sessions.create', [
             'disciplines' => $disciplines,
@@ -35,7 +35,7 @@ class SessionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'discipline_id' => ['required', Rule::exists('disciplines', 'id')->where('active', true)],
+            'discipline_id' => ['required', Rule::in(Discipline::visibleTo($request->user())->pluck('id')->all())],
             'kind' => ['required', Rule::in(['training', 'competition'])],
             'caliber_mm' => ['required', Rule::in(array_keys(self::CALIBERS))],
             'location' => ['nullable', 'string', 'max:255'],

@@ -71,6 +71,16 @@ class TestUserSeeder extends Seeder
 
         $this->extraSessions($user);
 
+        // Exempel på egen tävlingsform: GPSSK:s tisdagsserie (standardpistol + snabbskjutning)
+        if (! Discipline::where('owner_id', $user->id)->where('name', 'GPSSK tisdagsserie')->exists()) {
+            Discipline::createCustom($user, 'GPSSK tisdagsserie', [
+                ['template' => 'standardpistol:1', 'count' => 2],
+                ['template' => 'standardpistol:2', 'count' => 2],
+                ['template' => 'standardpistol:3', 'count' => 2],
+                ['template' => 'snabbskjutning_duell:1', 'count' => 3],
+            ]);
+        }
+
         if ($user->shootingSessions()->where('notes', self::NOTE)->exists()) {
             $this->attachImages($user);
 
