@@ -101,7 +101,9 @@
     const svg = document.getElementById('target');
     const rings = [...target.rings].sort((a, b) => b.diameter_mm - a.diameter_mm); // ytterst först
     const outerR = rings[0].diameter_mm / 2;
-    const zoomR = (rings[Math.min(2, rings.length - 1)].diameter_mm / 2) * 1.25; // tre ringar ut
+    // zooma in till 7-ringen (spegeln) om den finns, annars tre ringar ut
+    const zoomRing = rings.find(r => r.score === 7) || rings[Math.min(2, rings.length - 1)];
+    const zoomR = (zoomRing.diameter_mm / 2) * 1.25;
     let zoomed = true;
 
     function score(x, y) {

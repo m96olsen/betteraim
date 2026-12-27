@@ -24,7 +24,20 @@ class CatalogSeeder extends Seeder
             $rapid[] = ['score' => $score, 'diameter_mm' => $d];
         }
 
+        // ISSF 10 m luftpistoltavla: tian Ø11,5 mm, +16 mm per ring, inner-tia Ø5 mm. VERIFIERA mått.
+        $air = [];
+        for ($score = 10; $score >= 1; $score--) {
+            $air[] = ['score' => $score, 'diameter_mm' => 11.5 + (10 - $score) * 16];
+        }
+
         DB::table('targets')->upsert([
+            [
+                'id' => 'issf_10m_air_pistol',
+                'name' => 'ISSF 10 m luftpistoltavla',
+                'rings' => json_encode($air),
+                'inner_ten_diameter_mm' => 5,
+                'notes' => 'Svart spegel 7–10 (Ø59,5 mm). Verifiera mått',
+            ],
             [
                 'id' => 'issf_25m_rapid',
                 'name' => 'Duelltavla (ISSF 25 m snabbpistol)',
@@ -63,6 +76,16 @@ class CatalogSeeder extends Seeder
                 'sort' => 20,
             ],
             [
+                'id' => 'luftpistol_10m',
+                'name' => 'Luftpistol 10 m',
+                'category' => 'sport',
+                'target_id' => 'issf_10m_air_pistol',
+                'distance_m' => 10,
+                'description' => 'Provskott + 6 serier à 10 skott (60 skott), 75 min',
+                'active' => true,
+                'sort' => 30,
+            ],
+            [
                 'id' => 'mil_snabb',
                 'name' => 'Militär snabbmatch',
                 'category' => 'nationell',
@@ -81,6 +104,10 @@ class CatalogSeeder extends Seeder
 
             // Snabbskjutning / Duell: 5 skott per serie, 3 s per skott (antal serier: VERIFIERA)
             ['discipline_id' => 'snabbskjutning_duell', 'ord' => 1, 'name' => '5×3 s', 'series_count' => 6, 'shots_per_series' => 5, 'time_limit_s' => 3, 'is_practice' => false],
+
+            // Luftpistol 10 m: provserie + 6×10, ingen tid per serie (75 min för hela matchen)
+            ['discipline_id' => 'luftpistol_10m', 'ord' => 0, 'name' => 'Provserie', 'series_count' => 1, 'shots_per_series' => 10, 'time_limit_s' => null, 'is_practice' => true],
+            ['discipline_id' => 'luftpistol_10m', 'ord' => 1, 'name' => '10 skott', 'series_count' => 6, 'shots_per_series' => 10, 'time_limit_s' => null, 'is_practice' => false],
 
             // Mil-snabb helmatch (uppgifter från Henrik, 2026-11-30)
             ['discipline_id' => 'mil_snabb', 'ord' => 0, 'name' => 'Provserie', 'series_count' => 1, 'shots_per_series' => 5, 'time_limit_s' => 10, 'is_practice' => true],

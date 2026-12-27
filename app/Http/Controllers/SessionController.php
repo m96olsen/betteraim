@@ -12,6 +12,7 @@ use Illuminate\View\View;
 class SessionController extends Controller
 {
     public const CALIBERS = [
+        '4.5' => 'Luft 4,5 mm',
         '5.6' => '.22 lr (5,6 mm)',
         '7.65' => '.32 (7,65 mm)',
         '9.0' => '9 mm',
