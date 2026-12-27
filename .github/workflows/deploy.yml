@@ -49,6 +49,12 @@ jobs:
           composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
           npm install --no-audit --no-fund
           npm run build
+          # Textigenkänning (Megalink-avläsning) serveras från vår egen server
+          mkdir -p public/tesseract/core public/tesseract/lang
+          cp node_modules/tesseract.js/dist/worker.min.js public/tesseract/
+          cp node_modules/tesseract.js-core/*.wasm.js public/tesseract/core/
+          gunzip -c node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz > public/tesseract/lang/eng.traineddata
+          ls -la public/tesseract public/tesseract/core public/tesseract/lang
 
       - name: Paketera
         run: |

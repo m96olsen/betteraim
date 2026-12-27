@@ -88,7 +88,10 @@
 
 <script>
 (() => {
-    const target = @json(['rings' => $target->rings, 'inner' => $target->inner_ten_diameter_mm]);
+    const target = @json(['id' => $target->id, 'rings' => $target->rings, 'inner' => $target->inner_ten_diameter_mm]);
+    // Luftpistol skjuts ofta på elektroniska tavlor (Megalink) och räknas med decimaler
+    const electronic = target.id === 'issf_10m_air_pistol';
+    const decimal = (x, y) => Math.max(0, Math.min(10.9, Math.floor((11 - Math.hypot(x, y) / 8) * 10 + 1e-9) / 10));
     const caliber = {{ $session->caliber_mm }};
     const maxShots = {{ $step['shots'] }};
     let shots = @json($shots);
@@ -171,7 +174,8 @@
             chip.type = 'button';
             chip.className = 'rounded-md px-2 py-0.5 ' + (i === selected ? 'ring-2 ring-white ' : '') + (s.check ? 'bg-orange-950 text-orange-300' : 'bg-neutral-800');
             chip.addEventListener('click', () => select(i));
-            chip.textContent = (s.x === null ? 'Bom' : r.score) + (r.inner ? '*' : '') + (s.check ? '?' : '');
+            const label = s.x === null ? 'Bom' : (electronic ? decimal(s.x, s.y).toFixed(1).replace('.', ',') : r.score);
+            chip.textContent = label + (r.inner && !electronic ? '*' : '') + (s.check ? '?' : '');
             list.appendChild(chip);
         });
         if (!shots.length) list.innerHTML = '<span class="text-neutral-500">Inga träffar än</span>';
@@ -314,25 +318,49 @@
         status('Läser av tavlan …', 'busy');
         const { canvas, url } = await loadImage(file);
         await new Promise(r => setTimeout(r, 30));      // låt statusraden ritas
-        let res;
-        try {
-            const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-            res = window.BetterAim.detectTarget(data.data, canvas.width, canvas.height,
-                { rings: target.rings, inner: target.inner }, caliber);
-        } catch (e) { res = { ok: false, reason: 'error' }; console.error(e); }
+        const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        const spec = { rings: target.rings, inner: target.inner };
 
+        // 1) papperstavla (inte för elektroniska tavlor)
+        let res = { ok: false };
+        if (!electronic) {
+            try { res = window.BetterAim.detectTarget(data.data, canvas.width, canvas.height, spec, caliber); }
+            catch (e) { console.error(e); }
+        }
+        // 2) Megalink-skärm: värdena läses ur tabellen, markörerna ger träffbilden
+        let mega = null;
         if (!res.ok) {
+            status('Läser av Megalink-skärmen … Första gången laddas textigenkänningen (ca 8 MB).', 'busy');
+            try { mega = await window.BetterAim.readMegalink(data.data, canvas.width, canvas.height, spec, caliber); }
+            catch (e) { console.error(e); mega = null; }
+            if (mega && !mega.ok) mega = null;
+        }
+
+        if (!res.ok && !mega) {
             preview.src = url; preview.classList.remove('hidden');
             status('Hittade inte tavlans ringar. Markera träffarna själv på tavlan nedan, eller fota igen rakt framifrån med hela tavlan i bild.', 'warn');
             return;
         }
         preview.classList.add('hidden');
-        rectCanvas = rectify(canvas, res.rectify);
-        const { dst2src, ...transform } = res.rectify;
+        const rect = mega ? mega.rectify : res.rectify;
+        rectCanvas = rectify(canvas, rect);
+        const { dst2src, ...transform } = rect;
         photo = { url: rectCanvas.toDataURL('image/jpeg', 0.8), transform };
         document.getElementById('viewToggle').classList.remove('hidden');
         document.getElementById('photoExpiry').textContent = 'Fotot sparas i 30 dagar';
         view = 'photo';
+
+        if (mega) {
+            const got = mega.shots.slice(0, maxShots);
+            shots = got.map(h => ({ x: h.x, y: h.y, src: 'auto', check: h.check }));
+            const checks = got.filter(h => h.check).length;
+            let msg = `Läste ${mega.read} av ${maxShots} värden från skärmen.`;
+            if (checks) msg += ` ${checks} kunde inte bekräftas (orange) – jämför med skärmen och tryck på träffen för att rätta.`;
+            else msg += ' Jämför med skärmen innan du sparar.';
+            status(msg, got.length === maxShots && !checks ? 'ok' : 'warn');
+            draw();
+            return;
+        }
 
         const found = [...res.holes].sort((p, q) => q.confidence - p.confidence);
         const kept = found.slice(0, maxShots);
